@@ -3622,9 +3622,9 @@ button:active:not(:disabled),
 
     .kp-plan-vehicles-grid {
         display: grid !important;
-        grid-template-columns: repeat(5, 1fr) !important;
+        grid-template-columns: repeat(4, 1fr) !important;
         width: 100% !important;
-        gap: 4px !important;
+        gap: 6px !important;
     }
 
     .kp-plan-vehicle-btn {
@@ -6055,4 +6055,209 @@ button:active:not(:disabled),
     text-align: center;
     font-size: 12.5px;
     color: var(--muted);
+}
+
+/* ==========================================================================
+   Comprehensive Mobile & Touch Fixes (z-index, Header, Dropdowns, Cards, Modals)
+   ========================================================================== */
+
+.kp-header {
+    position: relative;
+    z-index: 2000;
+}
+
+.kp-account-dropdown,
+.kp-notif-dropdown {
+    z-index: 9500 !important;
+}
+
+.kp-profile-overlay {
+    z-index: 10000 !important;
+}
+
+@media (max-width: 768px) {
+    /* Scrollable header nav so all 5-6 tabs are reachable without clipping */
+    .kp-header-nav {
+        justify-content: flex-start !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 6px 2px 2px !important;
+        gap: 6px !important;
+    }
+
+    .kp-header-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .kp-nav-link {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 6px 10px !important;
+        height: 34px !important;
+    }
+
+    /* Compact header right icons on small screens */
+    .kp-header-right {
+        gap: 6px !important;
+    }
+
+    .kp-account-label,
+    .kp-logout-btn span {
+        display: none !important;
+    }
+
+    .kp-logout-btn {
+        padding: 0 10px !important;
+        height: 36px !important;
+        min-width: 36px !important;
+        justify-content: center !important;
+    }
+
+    .kp-user-profile-trigger {
+        padding: 2px 4px !important;
+        gap: 4px !important;
+    }
+
+    /* Full-width floating dropdowns on mobile so they never clip off-screen or hide under Leaflet */
+    .kp-notif-dropdown,
+    .kp-account-dropdown {
+        position: fixed !important;
+        top: 60px !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        max-width: none !important;
+        z-index: 9800 !important;
+    }
+
+    /* Compact mobile search panel: inputs full-width, action buttons share a single clean row */
+    .kp-search-row-primary {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+
+    .kp-city-search-form,
+    .kp-filter-field {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+    }
+
+    .kp-btn-filter-favs,
+    .kp-btn-outline-location {
+        flex: 1 1 auto !important;
+        width: auto !important;
+        height: 38px !important;
+        padding: 0 10px !important;
+        font-size: 12.5px !important;
+        justify-content: center !important;
+    }
+
+    .kp-btn-square-refresh {
+        flex: 0 0 38px !important;
+        width: 38px !important;
+        height: 38px !important;
+    }
+
+    /* Driver quick tools wrap cleanly without squishing */
+    .kp-driver-tools-group {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        width: 100% !important;
+    }
+
+    .kp-tool-pill-btn {
+        flex: 1 1 calc(33.33% - 6px) !important;
+        min-width: 96px !important;
+        height: 36px !important;
+        justify-content: center !important;
+    }
+
+    /* Prevent map top bar from overlapping Leaflet zoom buttons on narrow phones */
+    .kp-map-top-bar {
+        left: auto !important;
+        right: 8px !important;
+        top: 8px !important;
+        max-width: calc(100% - 56px) !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-end !important;
+    }
+
+    .kp-estimated-route-label {
+        display: none !important;
+    }
+
+    /* Station card actions wrap cleanly with comfortable tap targets */
+    .kp-card-actions {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        align-items: center !important;
+    }
+
+    .kp-btn-directions,
+    .kp-btn-report-price,
+    .kp-btn-undo-directions,
+    .kp-link-gmaps {
+        min-height: 34px !important;
+    }
+
+    /* Modals fit cleanly inside mobile viewport with safe-area padding */
+    .kp-profile-overlay {
+        padding: 10px !important;
+        align-items: flex-end !important;
+    }
+
+    .kp-profile-modal {
+        max-height: 88dvh !important;
+        max-height: 88vh;
+        border-radius: 16px 16px 12px 12px !important;
+        padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Fuel advisory & broadcast banners compact on mobile */
+    .kp-fuel-advisory-bar,
+    .kp-broadcast-banner,
+    .kp-login-alert-banner {
+        padding: 8px 10px !important;
+        font-size: 12px !important;
+    }
+
+    .kp-advisory-note {
+        display: none;
+    }
+
+    /* Admin Dashboard mobile scroll tabs & actions */
+    .kp-admin-tabs-bar {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .kp-admin-tabs-bar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .kp-admin-tabs-bar .kp-hub-tab {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .kp-admin-header-actions {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .kp-admin-search {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
 }

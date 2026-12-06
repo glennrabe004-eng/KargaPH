@@ -1098,7 +1098,7 @@ export default function Home({ user, onLogout, onUpdateUser }) {
     }
   }, []);
 
-  // Close account & notification menus when clicking outside
+  // Close account & notification menus when tapping/clicking outside (supports mobile touch)
   useEffect(() => {
     function handleClickOutside(e) {
       if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
@@ -1109,8 +1109,8 @@ export default function Home({ user, onLogout, onUpdateUser }) {
         setNotifOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () => document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
   const deleteAccount = async () => {
