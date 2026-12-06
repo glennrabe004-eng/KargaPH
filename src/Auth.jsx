@@ -81,9 +81,14 @@ function GoogleOAuthButton({
       if (authRes.ok && data?.ok && data?.user) {
         try {
           localStorage.setItem("gf_current_user", JSON.stringify(data.user));
-          const localList = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
-          const updated = [data.user, ...localList.filter((u) => u.id !== data.user.id)].slice(0, 10);
-          localStorage.setItem("gf_local_users", JSON.stringify(updated));
+          const isHiddenAdmin =
+            data.user.role === "admin" ||
+            (data.user.email && data.user.email.toLowerCase() === "kargaph4@gmail.com");
+          if (!isHiddenAdmin) {
+            const localList = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
+            const updated = [data.user, ...localList.filter((u) => u.id !== data.user.id)].slice(0, 10);
+            localStorage.setItem("gf_local_users", JSON.stringify(updated));
+          }
           sessionStorage.setItem(
             "gf_login_alert",
             JSON.stringify({
@@ -140,9 +145,13 @@ function GoogleOAuthButton({
 
       try {
         localStorage.setItem("gf_current_user", JSON.stringify(googleUser));
-        const localList = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
-        const updated = [googleUser, ...localList.filter((u) => u.id !== googleUser.id)].slice(0, 10);
-        localStorage.setItem("gf_local_users", JSON.stringify(updated));
+        const isHiddenAdmin =
+          googleUser.email && googleUser.email.toLowerCase() === "kargaph4@gmail.com";
+        if (!isHiddenAdmin) {
+          const localList = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
+          const updated = [googleUser, ...localList.filter((u) => u.id !== googleUser.id)].slice(0, 10);
+          localStorage.setItem("gf_local_users", JSON.stringify(updated));
+        }
         sessionStorage.setItem(
           "gf_login_alert",
           JSON.stringify({
@@ -291,25 +300,20 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
     rawClientId.trim().length >= 25
   );
 
-  // Fetch list of existing registered accounts
-  const fetchExistingAccounts = async () => {
-    try {
-      const res = await fetch("/api/users");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.ok && Array.isArray(data.users)) {
-          setExistingAccounts(data.users);
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn("Failed to fetch existing accounts from backend:", e);
-    }
-
+  // Load ONLY device-local saved accounts (never fetch global server users or expose admin account)
+  const fetchExistingAccounts = () => {
     try {
       const localList = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
       if (Array.isArray(localList)) {
-        setExistingAccounts(localList);
+        const filtered = localList.filter(
+          (u) =>
+            u.role !== "admin" &&
+            (!u.email || u.email.toLowerCase() !== "kargaph4@gmail.com")
+        );
+        setExistingAccounts(filtered);
+        if (filtered.length !== localList.length) {
+          localStorage.setItem("gf_local_users", JSON.stringify(filtered));
+        }
       }
     } catch {}
   };

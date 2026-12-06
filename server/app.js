@@ -862,6 +862,11 @@ app.post("/api/auth/select-account", (req, res) => {
             return res.status(404).json({ ok: false, error: "Account not found" });
         }
 
+        // Security: Never allow passwordless quick-select login into Admin accounts
+        if (isAdminUser(user)) {
+            return res.status(403).json({ ok: false, error: "Admin accounts must sign in with Google." });
+        }
+
         cleanExpiredSessions();
         const sessionId = generateSessionId();
         const expiresAt = new Date(Date.now() + SESSION_DURATION_MS).toISOString();
@@ -1097,7 +1102,8 @@ app.post("/api/favorites/:id", requireAuth, (req, res) => {
 });
 
 // List existing registered accounts
-app.get("/api/users", (req, res) => {
+// Admin-only list of all registered accounts (never exposed publicly on login screen)
+app.get("/api/users", requireAuth, requireAdmin, (req, res) => {
     try {
         const users = getAllUsers();
         res.json({ ok: true, users });
@@ -1106,10 +1112,13 @@ app.get("/api/users", (req, res) => {
     }
 });
 
-// Delete account by ID
-app.delete("/api/users/:id", (req, res) => {
+// Delete account by ID (only self or Admin)
+app.delete("/api/users/:id", requireAuth, (req, res) => {
     try {
         const { id } = req.params;
+        if (req.user.id !== id && !isAdminUser(req.user)) {
+            return res.status(403).json({ ok: false, error: "You can only delete your own account." });
+        }
         const sessionId = req.cookies[SESSION_COOKIE_NAME];
         if (sessionId) {
             const currentSession = findSession(sessionId);
