@@ -34,6 +34,7 @@ import {
   IconShieldCheck,
   IconHelpCircle,
   IconBolt,
+  IconBell,
   gasPinSvg,
   evPinSvg,
   clusterPinHtml,
@@ -395,6 +396,16 @@ export default function Home({ user, onLogout, onUpdateUser }) {
   const [navTab, setNavTab] = useState("find");
   const [mapLayerKey, setMapLayerKey] = useState(settings.defaultMap || "googleRoads");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const readNotifKey = `gf_read_notifs_${user.id || user.email || "default"}`;
+  const [readNotifIds, setReadNotifIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(`gf_read_notifs_${user.id || user.email || "default"}`) || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const notifMenuRef = useRef(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [hubTab, setHubTab] = useState(null); // null | "settings" | "security" | "support"
   const [estimatorOpen, setEstimatorOpen] = useState(false);
@@ -477,6 +488,72 @@ export default function Home({ user, onLogout, onUpdateUser }) {
 
   const maintenanceAlerts = useMemo(() => getMaintenanceAlerts(user), [user]);
 
+  const notifications = useMemo(() => {
+    const items = [];
+    if (siteAnnouncement?.enabled && (siteAnnouncement.title || siteAnnouncement.message)) {
+      items.push({
+        id: `ann-${siteAnnouncement.updatedAt || siteAnnouncement.title || "live"}`,
+        type: siteAnnouncement.level === "warning" ? "warn" : "info",
+        title: siteAnnouncement.title || "KargaPH Broadcast",
+        body: siteAnnouncement.message || "",
+        tag: "Admin Notice",
+      });
+    }
+    if (fuelAdvisory) {
+      items.push({
+        id: `adv-${fuelAdvisory.gasolineDelta}-${fuelAdvisory.dieselDelta}`,
+        type: "amber",
+        title: "PH Tuesday Fuel Advisory",
+        body: `Gasoline ${fuelAdvisory.gasolineDelta} · Diesel ${fuelAdvisory.dieselDelta} · Kerosene ${fuelAdvisory.keroseneDelta}`,
+        tag: "Fuel Price",
+      });
+    }
+    maintenanceAlerts.forEach((alertText, idx) => {
+      items.push({
+        id: `maint-${idx}-${alertText}`,
+        type: "warn",
+        title: "Vehicle Maintenance / LTO",
+        body: alertText,
+        tag: "Reminder",
+        action: "profile",
+      });
+    });
+    if (user?.provider === "google") {
+      items.push({
+        id: `sec-google-${user.email || user.id}`,
+        type: "ok",
+        title: "Google Sign-In Active",
+        body: `Signed in securely as ${user.email || user.name}.`,
+        tag: "Security",
+        action: "security",
+      });
+    }
+    return items;
+  }, [siteAnnouncement, fuelAdvisory, maintenanceAlerts, user]);
+
+  const unreadNotifCount = notifications.filter((n) => !readNotifIds.includes(n.id)).length;
+
+  const markAllNotifsRead = () => {
+    const allIds = notifications.map((n) => n.id);
+    setReadNotifIds(allIds);
+    try {
+      localStorage.setItem(readNotifKey, JSON.stringify(allIds));
+    } catch {}
+  };
+
+  const handleClickNotification = (item) => {
+    if (!readNotifIds.includes(item.id)) {
+      const next = [...readNotifIds, item.id];
+      setReadNotifIds(next);
+      try {
+        localStorage.setItem(readNotifKey, JSON.stringify(next));
+      } catch {}
+    }
+    setNotifOpen(false);
+    if (item.action === "profile") setProfileOpen(true);
+    if (item.action === "security") setHubTab("security");
+  };
+
   // Apply Dark / Light / Auto Theme Mode to document root
   useEffect(() => {
     const mode = settings.themeMode || "dark";
@@ -499,6 +576,44 @@ export default function Home({ user, onLogout, onUpdateUser }) {
       document.documentElement.dataset.theme = "dark";
     };
   }, [settings.themeMode]);
+
+  // Lightweight Live User Presence Heartbeat (every 45s while active)
+  const sendTelemetryPing = useCallback(
+    (eventType = "ping") => {
+      try {
+        let clientId = localStorage.getItem("gf_client_id");
+        if (!clientId) {
+          clientId = `cid-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          localStorage.setItem("gf_client_id", clientId);
+        }
+        fetch("/api/telemetry/ping", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            clientId,
+            userId: user?.id,
+            name: user?.name,
+            email: user?.email,
+            area: currentArea,
+            vehicle: vehicleMode,
+            isNavigating: isNavigatingRef.current,
+            eventType,
+          }),
+        }).catch(() => {});
+      } catch {}
+    },
+    [user?.id, user?.name, user?.email, currentArea, vehicleMode]
+  );
+
+  useEffect(() => {
+    sendTelemetryPing("login");
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        sendTelemetryPing("ping");
+      }
+    }, 45000);
+    return () => clearInterval(interval);
+  }, [sendTelemetryPing]);
 
   // Fetch live PH fuel advisory & site announcement published by Admin
   useEffect(() => {
@@ -763,6 +878,7 @@ export default function Home({ user, onLogout, onUpdateUser }) {
     setSel(s);
     setHasArrived(false);
     arrivalCountRef.current = 0;
+    sendTelemetryPing("route");
     try {
       const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${o[1]},${o[0]};${s.lon},${s.lat}?overview=full&geometries=geojson`);
       const d = await r.json();
@@ -982,12 +1098,15 @@ export default function Home({ user, onLogout, onUpdateUser }) {
     }
   }, []);
 
-  // Close account menu when clicking outside
+  // Close account & notification menus when clicking outside
   useEffect(() => {
     function handleClickOutside(e) {
       if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
         setAccountMenuOpen(false);
         setShowDeleteConfirm(false);
+      }
+      if (notifMenuRef.current && !notifMenuRef.current.contains(e.target)) {
+        setNotifOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -1275,6 +1394,7 @@ export default function Home({ user, onLogout, onUpdateUser }) {
       const parts = d[0].display_name.split(",");
       const area = parts.slice(0, 2).join(",").trim() || q;
       setCurrentArea(area);
+      sendTelemetryPing("search");
       load(...c);
     } catch {
       setMsg("Search request failed. Please check connection.");
@@ -1522,6 +1642,63 @@ export default function Home({ user, onLogout, onUpdateUser }) {
         </nav>
 
         <div className="kp-header-right">
+          {/* Notification Bell Center */}
+          <div className="kp-notif-wrap" ref={notifMenuRef}>
+            <button
+              type="button"
+              className={`kp-notif-btn ${notifOpen ? "active" : ""}`}
+              onClick={() => {
+                setNotifOpen(!notifOpen);
+                setAccountMenuOpen(false);
+              }}
+              aria-expanded={notifOpen}
+              aria-label="Notifications"
+              title="Notifications"
+            >
+              <IconBell size={18} />
+              {unreadNotifCount > 0 && (
+                <span className="kp-notif-badge">{unreadNotifCount > 9 ? "9+" : unreadNotifCount}</span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="kp-notif-dropdown" role="region" aria-label="Notifications list">
+                <div className="kp-notif-header">
+                  <strong>Notifications</strong>
+                  {unreadNotifCount > 0 && (
+                    <button type="button" className="kp-notif-mark-btn" onClick={markAllNotifsRead}>
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+
+                {notifications.length === 0 ? (
+                  <div className="kp-notif-empty">You&apos;re all caught up!</div>
+                ) : (
+                  <div className="kp-notif-list">
+                    {notifications.map((n) => {
+                      const isUnread = !readNotifIds.includes(n.id);
+                      return (
+                        <button
+                          key={n.id}
+                          type="button"
+                          className={`kp-notif-item ${isUnread ? "unread" : ""}`}
+                          onClick={() => handleClickNotification(n)}
+                        >
+                          <div className="kp-notif-item-top">
+                            <span className="kp-notif-item-title">{n.title}</span>
+                            <span className={`kp-notif-tag ${n.type}`}>{n.tag}</span>
+                          </div>
+                          <p className="kp-notif-item-body">{n.body}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="kp-account-menu-wrap" ref={accountMenuRef}>
             <button
               className="kp-user-profile-trigger"

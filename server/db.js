@@ -100,6 +100,29 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS user_presence (
+    client_id TEXT PRIMARY KEY,
+    user_id TEXT,
+    name TEXT,
+    email TEXT,
+    device TEXT NOT NULL DEFAULT 'Desktop',
+    browser TEXT NOT NULL DEFAULT 'Browser',
+    area TEXT NOT NULL DEFAULT 'Unknown',
+    vehicle TEXT NOT NULL DEFAULT 'car',
+    is_navigating INTEGER NOT NULL DEFAULT 0,
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS daily_usage_stats (
+    day TEXT PRIMARY KEY,
+    pings INTEGER NOT NULL DEFAULT 0,
+    logins INTEGER NOT NULL DEFAULT 0,
+    routes INTEGER NOT NULL DEFAULT 0,
+    searches INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_presence_last_seen ON user_presence(last_seen_at);
   CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
   CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
   CREATE INDEX IF NOT EXISTS idx_users_provider_sub ON users(provider, provider_sub);
@@ -383,6 +406,124 @@ export function deleteCustomStation(id) {
     if (!id) return false;
     const res = db.prepare("DELETE FROM custom_stations WHERE id = ?").run(Number(id));
     return res.changes > 0;
+}
+
+// Live User Presence & Usage Analytics
+function getPhDateKey(dateObj = new Date()) {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(dateObj);
+}
+
+export function recordUserPresence({ clientId, userId, name, email, device, browser, area, vehicle, isNavigating, eventType }) {
+    const now = new Date().toISOString();
+    const day = getPhDateKey();
+
+    if (clientId) {
+        db.prepare(`
+          INSERT INTO user_presence (client_id, user_id, name, email, device, browser, area, vehicle, is_navigating, first_seen_at, last_seen_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(client_id) DO UPDATE SET
+            user_id = COALESCE(excluded.user_id, user_presence.user_id),
+            name = COALESCE(excluded.name, user_presence.name),
+            email = COALESCE(excluded.email, user_presence.email),
+            device = excluded.device,
+            browser = excluded.browser,
+            area = excluded.area,
+            vehicle = excluded.vehicle,
+            is_navigating = excluded.is_navigating,
+            last_seen_at = excluded.last_seen_at
+        `).run(
+            String(clientId).slice(0, 80),
+            userId || null,
+            name || "Guest Driver",
+            email || "",
+            device || "Desktop",
+            browser || "Browser",
+            area || "Philippines",
+            vehicle || "car",
+            isNavigating ? 1 : 0,
+            now,
+            now
+        );
+    }
+
+    const col =
+        eventType === "login"
+            ? "logins"
+            : eventType === "route"
+            ? "routes"
+            : eventType === "search"
+            ? "searches"
+            : "pings";
+
+    db.prepare(`
+      INSERT INTO daily_usage_stats (day, ${col}) VALUES (?, 1)
+      ON CONFLICT(day) DO UPDATE SET ${col} = ${col} + 1
+    `).run(day);
+}
+
+export function getLiveAnalytics() {
+    const nowMs = Date.now();
+    const onlineCutoff = new Date(nowMs - 3 * 60 * 1000).toISOString(); // last 3 minutes
+    const dayCutoff = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString(); // last 24 hours
+
+    const onlineUsers = db
+        .prepare("SELECT * FROM user_presence WHERE last_seen_at >= ? ORDER BY last_seen_at DESC LIMIT 50")
+        .all(onlineCutoff) || [];
+    const active24hCount = db
+        .prepare("SELECT COUNT(*) AS c FROM user_presence WHERE last_seen_at >= ?")
+        .get(dayCutoff)?.c || 0;
+    const navigatingNow = onlineUsers.filter((u) => u.is_navigating).length;
+
+    const deviceRows = db
+        .prepare("SELECT device, COUNT(*) AS c FROM user_presence WHERE last_seen_at >= ? GROUP BY device")
+        .all(dayCutoff) || [];
+    const vehicleRows = db
+        .prepare("SELECT vehicle, COUNT(*) AS c FROM user_presence WHERE last_seen_at >= ? GROUP BY vehicle ORDER BY c DESC")
+        .all(dayCutoff) || [];
+    const topAreas = db
+        .prepare("SELECT area, COUNT(*) AS c FROM user_presence WHERE last_seen_at >= ? AND area != '' GROUP BY area ORDER BY c DESC LIMIT 6")
+        .all(dayCutoff) || [];
+
+    // Build last 7 days series (PHT)
+    const dailyMap = new Map();
+    const statsRows = db.prepare("SELECT * FROM daily_usage_stats ORDER BY day DESC LIMIT 7").all() || [];
+    statsRows.forEach((r) => dailyMap.set(r.day, r));
+
+    const last7Days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(nowMs - i * 24 * 60 * 60 * 1000);
+        const key = getPhDateKey(d);
+        const row = dailyMap.get(key) || { day: key, pings: 0, logins: 0, routes: 0, searches: 0 };
+        last7Days.push({
+            day: key,
+            label: d.toLocaleDateString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric" }),
+            visits: row.pings || 0,
+            logins: row.logins || 0,
+            routes: row.routes || 0,
+            searches: row.searches || 0,
+        });
+    }
+
+    const todayStats = last7Days[last7Days.length - 1] || { visits: 0, logins: 0, routes: 0, searches: 0 };
+
+    return {
+        onlineNow: onlineUsers.length,
+        navigatingNow,
+        active24hCount,
+        todayRoutes: todayStats.routes,
+        todaySearches: todayStats.searches,
+        todayLogins: todayStats.logins,
+        onlineUsers,
+        deviceBreakdown: deviceRows,
+        vehicleBreakdown: vehicleRows,
+        topAreas,
+        last7Days,
+    };
 }
 
 

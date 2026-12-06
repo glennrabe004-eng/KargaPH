@@ -32,6 +32,8 @@ import {
     getCustomStations,
     createCustomStation,
     deleteCustomStation,
+    recordUserPresence,
+    getLiveAnalytics,
     deleteUserSessions,
     getAdminStats,
     db,
@@ -460,6 +462,40 @@ app.get("/api/custom-stations", (_req, res) => {
     return res.json({ ok: true, stations: getCustomStations() });
 });
 
+// Lightweight Live Presence & Usage Telemetry Ping
+app.post("/api/telemetry/ping", rateLimit(120, 10 * 60 * 1000), (req, res) => {
+    try {
+        const { clientId, userId, name, email, area, vehicle, isNavigating, eventType } = req.body || {};
+        const ua = req.headers["user-agent"] || "";
+        const device = /Mobile|Android|iPhone|iPad/i.test(ua) ? "Mobile" : "Desktop";
+        const browser = /Edg\//i.test(ua)
+            ? "Edge"
+            : /Chrome\//i.test(ua)
+            ? "Chrome"
+            : /Firefox\//i.test(ua)
+            ? "Firefox"
+            : /Safari\//i.test(ua)
+            ? "Safari"
+            : "Browser";
+
+        recordUserPresence({
+            clientId: clientId || userId || req.ip,
+            userId,
+            name,
+            email,
+            device,
+            browser,
+            area: String(area || "Philippines").slice(0, 80),
+            vehicle: String(vehicle || "car").slice(0, 20),
+            isNavigating: Boolean(isNavigating),
+            eventType: eventType || "ping",
+        });
+        return res.json({ ok: true });
+    } catch {
+        return res.json({ ok: false });
+    }
+});
+
 // =========================================================================
 // Admin Dashboard Endpoints (Protected by requireAuth + requireAdmin)
 // =========================================================================
@@ -480,6 +516,7 @@ app.get("/api/admin/overview", requireAuth, requireAdmin, (_req, res) => {
         announcement: getSiteAnnouncement(),
         auditLogs: getAdminAuditLogs(30),
         customStations: getCustomStations(),
+        liveAnalytics: getLiveAnalytics(),
         systemHealth: {
             database: "SQLite Online",
             emailAlerts: hasEmailConfigured ? "Gmail SMTP Active" : "Not Configured",

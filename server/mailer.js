@@ -44,7 +44,7 @@ export async function sendGoogleLoginEmail({ email, name, userAgent }) {
   const brevoKey = process.env.BREVO_API_KEY;
   if (brevoKey) {
     try {
-      const senderEmail = process.env.GMAIL_USER || process.env.ADMIN_EMAIL || "kargaph4@gmail.com";
+      const senderEmail = process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER || process.env.ADMIN_EMAIL || "glennbertrabe@gmail.com";
       const res = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         headers: {
@@ -167,6 +167,26 @@ export async function sendSupportEmail({ name, email, category, subject, message
     </div>
   </div>`;
   const text = `KargaPH Support Ticket ${ticketId}\nCategory: ${category}\nFrom: ${name} (${email || "N/A"})\nArea: ${area || "Unknown"}\nTime (PHT): ${submittedAt}\n\n${message}`;
+
+  const brevoKey = process.env.BREVO_API_KEY;
+  if (brevoKey) {
+    try {
+      const senderEmail = process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER || "glennbertrabe@gmail.com";
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": brevoKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender: { name: "KargaPH Support", email: senderEmail },
+          to: [{ email: adminEmail }],
+          replyTo: email && email.includes("@") ? { email, name: name || "Driver" } : undefined,
+          subject: mailSubject,
+          htmlContent: html,
+          textContent: text,
+        }),
+      });
+      if (res.ok) return { sent: true, ticketId, provider: "brevo" };
+    } catch {}
+  }
 
   const resendKey = process.env.RESEND_API_KEY;
   if (resendKey) {

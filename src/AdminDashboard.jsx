@@ -53,6 +53,20 @@ export default function AdminDashboard({
   const [tickets, setTickets] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [customStations, setCustomStations] = useState([]);
+  const [liveAnalytics, setLiveAnalytics] = useState({
+    onlineNow: 0,
+    navigatingNow: 0,
+    active24hCount: 0,
+    todayRoutes: 0,
+    todaySearches: 0,
+    todayLogins: 0,
+    onlineUsers: [],
+    deviceBreakdown: [],
+    vehicleBreakdown: [],
+    topAreas: [],
+    last7Days: [],
+  });
+  const [autoRefreshLive, setAutoRefreshLive] = useState(true);
   const [userSearch, setUserSearch] = useState("");
   const [ticketFilter, setTicketFilter] = useState("all");
   const [notice, setNotice] = useState("");
@@ -115,6 +129,7 @@ export default function AdminDashboard({
           setTickets(Array.isArray(data.tickets) ? data.tickets : []);
           setAuditLogs(Array.isArray(data.auditLogs) ? data.auditLogs : []);
           setCustomStations(Array.isArray(data.customStations) ? data.customStations : []);
+          if (data.liveAnalytics) setLiveAnalytics(data.liveAnalytics);
           if (data.systemHealth) setSystemHealth(data.systemHealth);
           if (data.advisory) {
             setGasDelta(data.advisory.gasolineDelta);
@@ -172,6 +187,15 @@ export default function AdminDashboard({
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
+
+  // Auto-refresh live user traffic every 15s while Live Traffic tab is open
+  useEffect(() => {
+    if (!autoRefreshLive || activeTab !== "live") return;
+    const timer = setInterval(() => {
+      loadOverview();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [autoRefreshLive, activeTab, loadOverview]);
 
   const showToast = (msg) => {
     setNotice(msg);
@@ -525,31 +549,38 @@ export default function AdminDashboard({
 
         {/* Stats Grid */}
         <section className="kp-admin-stats-grid">
+          <div className="kp-admin-stat-card kp-stat-live-card" onClick={() => setActiveTab("live")} role="button" tabIndex={0}>
+            <span className="kp-admin-stat-label kp-live-label">
+              <span className="kp-live-dot" /> Online Right Now
+            </span>
+            <span className="kp-admin-stat-val kp-green-text">{liveAnalytics.onlineNow}</span>
+            <span className="kp-admin-stat-sub">
+              {liveAnalytics.navigatingNow} navigating · {liveAnalytics.active24hCount} active (24h)
+            </span>
+          </div>
           <div className="kp-admin-stat-card">
             <span className="kp-admin-stat-label">Registered Drivers</span>
             <span className="kp-admin-stat-val">{stats.totalUsers}</span>
             <span className="kp-admin-stat-sub">+{stats.newUsers7d} in last 7 days</span>
           </div>
           <div className="kp-admin-stat-card">
-            <span className="kp-admin-stat-label">Active Sessions</span>
-            <span className="kp-admin-stat-val">{stats.activeSessions}</span>
-            <span className="kp-admin-stat-sub">{stats.totalFavorites} saved favorites</span>
+            <span className="kp-admin-stat-label">Today&apos;s Activity</span>
+            <span className="kp-admin-stat-val kp-amber-text">{liveAnalytics.todayRoutes}</span>
+            <span className="kp-admin-stat-sub">
+              routes · {liveAnalytics.todaySearches} searches · {liveAnalytics.todayLogins} logins
+            </span>
           </div>
           <div className="kp-admin-stat-card">
-            <span className="kp-admin-stat-label">Open Support Tickets</span>
-            <span className="kp-admin-stat-val kp-amber-text">{stats.openTickets}</span>
-            <span className="kp-admin-stat-sub">{resolutionRate}% resolution rate</span>
-          </div>
-          <div className="kp-admin-stat-card">
-            <span className="kp-admin-stat-label">Resolved Tickets</span>
-            <span className="kp-admin-stat-val kp-green-text">{stats.resolvedTickets}</span>
-            <span className="kp-admin-stat-sub">{priceEntries.length} price reports logged</span>
+            <span className="kp-admin-stat-label">Support Tickets</span>
+            <span className="kp-admin-stat-val">{stats.openTickets}</span>
+            <span className="kp-admin-stat-sub">open · {stats.resolvedTickets} resolved ({resolutionRate}%)</span>
           </div>
         </section>
 
         {/* Navigation Tabs */}
         <div className="kp-admin-tabs-bar" role="tablist">
           {[
+            { id: "live", label: `🟢 Live Traffic (${liveAnalytics.onlineNow})` },
             { id: "overview", label: "Overview & Health" },
             { id: "tickets", label: `Support Tickets (${tickets.length})` },
             { id: "users", label: `Drivers (${users.length})` },
@@ -569,6 +600,149 @@ export default function AdminDashboard({
             </button>
           ))}
         </div>
+
+        {/* TAB: LIVE TRAFFIC & USAGE ANALYTICS */}
+        {activeTab === "live" && (
+          <div className="kp-admin-overview-grid">
+            {/* Live Active Users Right Now */}
+            <section className="kp-admin-panel kp-admin-span-2">
+              <div className="kp-admin-panel-head">
+                <div>
+                  <h2 className="kp-admin-panel-title kp-live-label">
+                    <span className="kp-live-dot" /> Live Drivers Online Now ({liveAnalytics.onlineNow})
+                  </h2>
+                  <p className="kp-profile-subtitle">
+                    Drivers active in the last 3 minutes · {liveAnalytics.active24hCount} unique active in last 24 hours
+                  </p>
+                </div>
+                <label className="kp-roundtrip-toggle">
+                  <input
+                    type="checkbox"
+                    checked={autoRefreshLive}
+                    onChange={(e) => setAutoRefreshLive(e.target.checked)}
+                  />
+                  <span>Auto-refresh (15s)</span>
+                </label>
+              </div>
+
+              {liveAnalytics.onlineUsers.length === 0 ? (
+                <div className="kp-fuel-log-empty">No other drivers online in the last 3 minutes.</div>
+              ) : (
+                <div className="kp-admin-list">
+                  {liveAnalytics.onlineUsers.map((ou) => {
+                    const secAgo = Math.max(1, Math.round((Date.now() - new Date(ou.last_seen_at).getTime()) / 1000));
+                    const seenLabel = secAgo < 60 ? `${secAgo}s ago` : `${Math.floor(secAgo / 60)}m ago`;
+                    return (
+                      <div key={ou.client_id} className="kp-admin-user-row">
+                        <div className="kp-admin-user-info">
+                          <div className="kp-admin-user-name-row">
+                            <span className={`kp-security-badge ${ou.is_navigating ? "warn" : "ok"}`}>
+                              {ou.is_navigating ? "Navigating" : "Online"}
+                            </span>
+                            <strong>{ou.name || "Driver"}</strong>
+                            <span className="kp-amenity-badge">{ou.device} · {ou.browser}</span>
+                            <span className="kp-amenity-badge">{(ou.vehicle || "car").toUpperCase()}</span>
+                          </div>
+                          <div className="kp-admin-meta">
+                            {ou.email || "Guest"} · Area: <strong>{ou.area || "Philippines"}</strong>
+                          </div>
+                        </div>
+                        <span className="kp-admin-meta">Active {seenLabel}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* 7-Day Usage Chart */}
+            <section className="kp-admin-panel kp-admin-span-2">
+              <h2 className="kp-admin-panel-title" style={{ marginBottom: 4 }}>7-Day Usage & Traffic Trend (PHT)</h2>
+              <p className="kp-profile-subtitle" style={{ marginBottom: 14 }}>
+                Daily activity pings, routes planned, city searches, and logins
+              </p>
+              <div className="kp-usage-chart">
+                {(() => {
+                  const maxVal = Math.max(
+                    1,
+                    ...liveAnalytics.last7Days.map((d) => d.visits + d.routes + d.searches + d.logins)
+                  );
+                  return liveAnalytics.last7Days.map((d) => {
+                    const total = d.visits + d.routes + d.searches + d.logins;
+                    const pct = Math.max(6, Math.round((total / maxVal) * 100));
+                    return (
+                      <div key={d.day} className="kp-chart-col" title={`${d.label}: ${total} events (${d.logins} logins, ${d.routes} routes, ${d.searches} searches)`}>
+                        <span className="kp-chart-val">{total}</span>
+                        <div className="kp-chart-bar-wrap">
+                          <div className="kp-chart-bar" style={{ height: `${pct}%` }} />
+                        </div>
+                        <span className="kp-chart-label">{d.label}</span>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            </section>
+
+            {/* Device & Vehicle Breakdown */}
+            <section className="kp-admin-panel">
+              <h2 className="kp-admin-panel-title" style={{ marginBottom: 12 }}>Devices & Vehicles (24h)</h2>
+              <div className="kp-analytics-bars">
+                {liveAnalytics.deviceBreakdown.length === 0 ? (
+                  <div className="kp-admin-meta">No device data yet.</div>
+                ) : (
+                  liveAnalytics.deviceBreakdown.map((dev) => {
+                    const total = Math.max(1, liveAnalytics.active24hCount);
+                    const pct = Math.round((dev.c / total) * 100);
+                    return (
+                      <div key={dev.device} className="kp-bar-block">
+                        <div className="kp-bar-header">
+                          <span>{dev.device}</span>
+                          <strong>{dev.c} ({pct}%)</strong>
+                        </div>
+                        <div className="kp-bar-track">
+                          <div className={`kp-bar-fill ${dev.device === "Mobile" ? "green" : "blue"}`} style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                {liveAnalytics.vehicleBreakdown.map((v) => {
+                  const total = Math.max(1, liveAnalytics.active24hCount);
+                  const pct = Math.round((v.c / total) * 100);
+                  return (
+                    <div key={v.vehicle} className="kp-bar-block">
+                      <div className="kp-bar-header">
+                        <span>Vehicle: {v.vehicle}</span>
+                        <strong>{v.c} ({pct}%)</strong>
+                      </div>
+                      <div className="kp-bar-track">
+                        <div className="kp-bar-fill amber" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Top Active Areas */}
+            <section className="kp-admin-panel">
+              <h2 className="kp-admin-panel-title" style={{ marginBottom: 12 }}>Top Active Areas / Cities (24h)</h2>
+              {liveAnalytics.topAreas.length === 0 ? (
+                <div className="kp-admin-meta">No location activity recorded yet.</div>
+              ) : (
+                <div className="kp-admin-list">
+                  {liveAnalytics.topAreas.map((a) => (
+                    <div key={a.area} className="kp-activity-item">
+                      <strong className="kp-activity-title">{a.area}</strong>
+                      <span className="kp-security-badge ok">{a.c} driver{a.c === 1 ? "" : "s"}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
 
         {/* TAB 0: OVERVIEW & SYSTEM HEALTH */}
         {activeTab === "overview" && (
