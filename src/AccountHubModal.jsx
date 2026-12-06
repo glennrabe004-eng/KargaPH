@@ -7,6 +7,7 @@ import {
   IconHelpCircle,
   IconLock,
   IconLogout,
+  IconChevronDown,
 } from "./icons.jsx";
 import { speakNavAlert } from "./HomepageTools.jsx";
 
@@ -695,7 +696,7 @@ export default function AccountHubModal({
                         aria-expanded={open}
                       >
                         <span>{faq.q}</span>
-                        <span>{open ? "−" : "+"}</span>
+                        <IconChevronDown size={15} className="kp-chevron" />
                       </button>
                       {open && <p className="kp-faq-answer">{faq.a}</p>}
                     </div>

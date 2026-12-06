@@ -13,6 +13,7 @@ import {
   IconMiniCar,
   IconTrash,
   IconUsers,
+  IconChevronDown,
 } from "./icons.jsx";
 
 // Live Google OAuth button with prompt="select_account" ensuring the official Google Account Chooser is displayed
@@ -895,6 +896,7 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                       <button
                         type="button"
                         className="existing-accounts-toggle"
+                        aria-expanded={showAccounts}
                         onClick={() => setShowAccounts(!showAccounts)}
                       >
                         <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
@@ -902,7 +904,10 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                           <span>Existing Accounts</span>
                           <span className="existing-accounts-badge">{existingAccounts.length}</span>
                         </span>
-                        <span>{showAccounts ? "Hide ▲" : "View ▼"}</span>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                          <span>{showAccounts ? "Hide" : "View"}</span>
+                          <IconChevronDown size={14} className="kp-chevron" />
+                        </span>
                       </button>
 
                       {showAccounts && (
