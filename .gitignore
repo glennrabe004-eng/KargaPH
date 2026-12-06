@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.local
+.vercel
+*.log
+vite.config.js.timestamp*
+
+.vercel
+.env*

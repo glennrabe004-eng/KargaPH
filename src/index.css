@@ -1,0 +1,5811 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+    --page: #0B1220;
+    --surface: #121F2D;
+    --input: #162334;
+    --accent: #FD9911;
+    --text: #FFFFFF;
+    --muted: #8E9CAE;
+    --border: #243447;
+
+    --page-bg: #0B1220;
+    --card-bg: #121F2D;
+    --input-bg: #162334;
+    --input-border: #243447;
+    --card-border: rgba(255, 255, 255, 0.08);
+    --amber: #FD9911;
+    --amber-orange: #FF8A00;
+    --text-primary: #FFFFFF;
+    --text-secondary: #8E9CAE;
+    --text-muted: rgba(255, 255, 255, 0.65);
+    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    /* Dashboard aliases */
+    --bg: #0B1220;
+    --card: #121F2D;
+    --p: #FD9911;
+    --s: #FF8A00;
+    --t: #FFFFFF;
+    --m: #8E9CAE;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--page-bg);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   KargaPH Sign-In Page Composition (Target Match: 1180x665 reference)
+   ========================================================================== */
+
+.karga-auth-page {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    width: 100%;
+    overflow-x: hidden;
+    background-color: var(--page-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 1. Stationary Philippine Road Scenic Background */
+.karga-bg-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.karga-bg-image {
+    position: absolute;
+    inset: 0;
+    background-image: url('/images/kargaph-philippine-road.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    filter: none;
+}
+
+/* Dark navy gradient overlay: keeps road, jeepney, and gas station clearly visible while ensuring text readability */
+.karga-navy-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: 
+        linear-gradient(180deg, rgba(11, 18, 32, 0.6) 0%, rgba(11, 18, 32, 0.15) 14%, transparent 28%),
+        linear-gradient(0deg, rgba(11, 18, 32, 0.75) 0%, rgba(11, 18, 32, 0.2) 12%, transparent 25%),
+        linear-gradient(90deg,
+            rgba(11, 18, 32, 0.6) 0%,
+            rgba(11, 18, 32, 0.35) 25%,
+            rgba(11, 18, 32, 0.08) 45%,
+            rgba(11, 18, 32, 0.22) 65%,
+            rgba(11, 18, 32, 0.55) 100%);
+}
+
+/* 450ms Amber Road-Sweep Transition */
+.road-sweep-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 20%, rgba(255, 173, 31, 0.85) 48%, rgba(255, 204, 0, 0.95) 54%, transparent 80%);
+    animation: roadSweep 450ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes roadSweep {
+    0% {
+        transform: translateX(-100%) skewX(-15deg);
+        opacity: 0;
+    }
+
+    35% {
+        opacity: 0.95;
+    }
+
+    100% {
+        transform: translateX(100%) skewX(-15deg);
+        opacity: 0;
+    }
+}
+
+/* 2. Transparent Header Strip (No border, sits directly over scenery) */
+.karga-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 50px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.karga-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-primary);
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.logo-icon {
+    color: var(--amber);
+}
+
+.logo-text {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: var(--text-primary);
+}
+
+.logo-ph {
+    color: var(--amber);
+}
+
+.header-tagline {
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    letter-spacing: 0.1px;
+}
+
+/* 3. Main Composition (Anchored at 1180x665: Left ~116px/103px, Card ~681px/83px) */
+.karga-main-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr 450px;
+    align-items: center;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 80px 50px 70px 116px;
+    gap: 40px;
+}
+
+/* 4. Left Hero Section & Exact Typography */
+.karga-left-section {
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+}
+
+.eyebrow-text {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.75);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+}
+
+.hero-headline {
+    font-size: clamp(48px, 5.8vw, 76px);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -1.8px;
+    margin: 0 0 20px 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.headline-line {
+    display: block;
+}
+
+.headline-white {
+    color: #FFFFFF;
+}
+
+.headline-amber {
+    color: var(--amber);
+}
+
+.hero-subtext {
+    font-size: 16px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.85);
+    margin: 0;
+}
+
+.hero-subtext p {
+    margin: 0;
+}
+
+/* 6. Right Section: Darker Navy Card (450px wide, ~501px height, 41px padding) */
+.karga-right-section {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.karga-card {
+    width: 100%;
+    max-width: 450px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 38px 41px 36px 41px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+.card-header {
+    margin-bottom: 22px;
+}
+
+.card-title {
+    font-size: 34px;
+    font-weight: 800;
+    color: #FFFFFF;
+    margin: 0 0 6px 0;
+    letter-spacing: -0.5px;
+}
+
+.card-title:last-child {
+    margin-bottom: 0;
+}
+
+.card-subtitle {
+    font-size: 14.5px;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.card-form {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Inputs: Dark (#0C1320), 48px height, 10px radius */
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #FFFFFF;
+    margin-bottom: 7px;
+    letter-spacing: 0.1px;
+}
+
+.input-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 48px;
+    min-height: 48px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 10px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input-box:focus-within {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 2px rgba(255, 173, 31, 0.2);
+}
+
+.input-icon {
+    position: absolute;
+    left: 14px;
+    color: #6C7D93;
+    pointer-events: none;
+}
+
+.input-box input {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border: none;
+    padding: 0 42px 0 42px;
+    color: #FFFFFF;
+    font-size: 14.5px;
+    font-family: inherit;
+    outline: none;
+    margin: 0;
+}
+
+.input-box input::placeholder {
+    color: #556579;
+}
+
+.pw-toggle-btn {
+    position: absolute;
+    right: 12px;
+    background: transparent;
+    border: none;
+    padding: 6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    transition: color 0.2s ease;
+}
+
+.pw-toggle-btn:hover {
+    color: #FFFFFF;
+}
+
+/* Password rules dropdown in signup mode */
+.rules-dropdown {
+    overflow: hidden;
+    margin-bottom: 14px;
+    animation: slideDownRules 0.25s ease both;
+}
+
+@keyframes slideDownRules {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+        max-height: 0;
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        max-height: 140px;
+    }
+}
+
+.rules-list {
+    list-style: none;
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--input-bg);
+    border-radius: 8px;
+    border: 1px solid var(--input-border);
+}
+
+.rule-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+    transition: color 0.2s ease;
+}
+
+.rule-item:last-child {
+    margin-bottom: 0;
+}
+
+.rule-item.is-valid {
+    color: #4ADE80;
+    font-weight: 500;
+}
+
+.rule-badge {
+    display: flex;
+    align-items: center;
+}
+
+.error-alert {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.38);
+    color: #FCA5A5;
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+}
+
+/* Sign-In Button: Gradient, centered text, right-aligned arrow, no heavy glow */
+.karga-submit-btn {
+    position: relative;
+    width: 100%;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(90deg, var(--amber) 0%, var(--amber-orange) 100%);
+    border: none;
+    border-radius: 10px;
+    color: #111B29;
+    font-size: 15.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: filter 0.2s ease;
+    box-shadow: none;
+    margin-top: 4px;
+}
+
+.karga-submit-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.karga-submit-btn:hover:not(:disabled) .submit-arrow {
+    transform: translateX(4px);
+}
+
+.submit-label {
+    display: inline-block;
+    text-align: center;
+}
+
+.submit-arrow {
+    position: absolute;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    transition: transform 0.2s ease;
+}
+
+/* Loading animation inside button */
+.btn-driver-lane {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.dashed-lane-track {
+    position: absolute;
+    bottom: 6px;
+    left: 15%;
+    right: 15%;
+    height: 2px;
+    background-image: repeating-linear-gradient(90deg,
+            rgba(17, 27, 41, 0.4) 0px,
+            rgba(17, 27, 41, 0.4) 6px,
+            transparent 6px,
+            transparent 12px);
+    animation: laneRoll 0.6s linear infinite;
+}
+
+@keyframes laneRoll {
+    from {
+        background-position: 0 0;
+    }
+
+    to {
+        background-position: 12px 0;
+    }
+}
+
+.mini-car-driver {
+    position: absolute;
+    left: 22%;
+}
+
+.driver-lane-text {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #111B29;
+    margin-left: 24px;
+}
+
+/* Divider */
+.divider-row {
+    display: flex;
+    align-items: center;
+    margin: 18px 0;
+    color: #6C7D93;
+    font-size: 13px;
+}
+
+.divider-line {
+    flex: 1;
+    height: 1px;
+    background: #1E2B3C;
+}
+
+.divider-label {
+    padding: 0 12px;
+    color: #6C7D93;
+}
+
+/* Google Sign-in Button matching reference */
+.google-sign-in-slot {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.google-btn-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+}
+
+.google-btn-wrapper > div {
+    max-width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.google-custom-btn {
+    position: relative;
+    width: 100%;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1E2633;
+    border: 1px solid #283749;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+    padding: 0 16px;
+    font-family: inherit;
+}
+
+.google-custom-btn:hover:not(:disabled) {
+    background: #253142;
+    border-color: #384C66;
+}
+
+.google-white-badge {
+    position: absolute;
+    left: 8px;
+    width: 32px;
+    height: 32px;
+    background: #FFFFFF;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.google-btn-text {
+    color: #FFFFFF;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+}
+
+.google-btn-wrapper {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+
+
+.account-linking-box {
+    animation: fadeInNotice 0.3s ease both;
+}
+
+/* Homepage User Badge & Avatar */
+.user-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-avatar-img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--amber);
+}
+
+.user-avatar-initials {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--amber) 0%, var(--amber-orange) 100%);
+    color: #0B1220;
+    font-size: 13px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    letter-spacing: -0.5px;
+}
+
+.user-info-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.user-display-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.user-email-tag {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.logout-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Switch link */
+.card-switch-prompt {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+}
+
+.switch-btn {
+    background: none;
+    border: none;
+    color: var(--amber);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0 0 0 4px;
+    font-size: 13.5px;
+    font-family: inherit;
+    transition: color 0.2s ease;
+}
+
+.switch-btn:hover {
+    text-decoration: underline;
+}
+
+/* 7. Transparent Footer: ~28px above bottom */
+.karga-footer {
+    position: absolute;
+    bottom: 28px;
+    left: 50px;
+    right: 50px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    letter-spacing: 0.1px;
+    pointer-events: none;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+
+    .karga-submit-btn,
+    .submit-arrow,
+    .dashed-lane-track {
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
+    }
+}
+
+/* Responsive adjustments for Auth & Sign-Up Pages */
+@media (max-width: 1024px) {
+    .karga-auth-page {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        min-height: 100vh;
+        min-height: 100svh;
+        height: auto !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .karga-bg-image {
+        background-position: 42% center;
+    }
+
+    .karga-navy-overlay {
+        background: linear-gradient(180deg, 
+            rgba(11, 18, 32, 0.75) 0%, 
+            rgba(11, 18, 32, 0.45) 25%, 
+            rgba(11, 18, 32, 0.65) 60%, 
+            rgba(11, 18, 32, 0.88) 100%);
+    }
+
+    .karga-header {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        right: auto !important;
+        width: 100% !important;
+        padding: 16px 20px 8px !important;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .karga-main-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        grid-template-columns: none !important;
+        width: 100% !important;
+        max-width: 480px !important;
+        padding: 6px 16px 20px !important;
+        margin: 0 auto !important;
+        gap: 14px !important;
+        align-items: center !important;
+        box-sizing: border-box;
+    }
+
+    .karga-left-section {
+        width: 100% !important;
+        max-width: 100% !important;
+        text-align: center;
+        align-items: center;
+        margin-bottom: 0 !important;
+    }
+
+    .eyebrow-text {
+        font-size: 11px !important;
+        letter-spacing: 1.5px !important;
+        margin-bottom: 4px !important;
+    }
+
+    .hero-headline {
+        font-size: clamp(24px, 6vw, 34px) !important;
+        line-height: 1.15 !important;
+        letter-spacing: -0.6px !important;
+        margin: 0 0 6px 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        gap: 6px !important;
+    }
+
+    .headline-line {
+        display: inline-block !important;
+    }
+
+    .hero-subtext {
+        font-size: 13px !important;
+        line-height: 1.35 !important;
+        text-align: center;
+    }
+
+    .hero-subtext p {
+        display: inline !important;
+        margin: 0 3px !important;
+    }
+
+    .karga-right-section {
+        width: 100% !important;
+        display: flex;
+        justify-content: center;
+    }
+
+    .karga-card {
+        width: 100% !important;
+        max-width: 440px !important;
+        padding: 24px 20px 22px !important;
+        border-radius: 16px !important;
+        box-sizing: border-box;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .karga-footer {
+        position: relative !important;
+        bottom: auto !important;
+        left: auto !important;
+        right: auto !important;
+        width: 100% !important;
+        padding: 14px 16px 24px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        text-align: center !important;
+        box-sizing: border-box;
+        margin-top: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .karga-header {
+        padding: 12px 14px 4px !important;
+    }
+
+    .header-tagline {
+        display: none !important;
+    }
+
+    .karga-logo .logo-text {
+        font-size: 20px !important;
+    }
+
+    .karga-main-grid {
+        padding: 4px 12px 14px !important;
+        gap: 10px !important;
+    }
+
+    .hero-headline {
+        font-size: 22px !important;
+    }
+
+    .karga-card {
+        padding: 18px 14px 16px !important;
+        border-radius: 14px !important;
+    }
+
+    .card-title {
+        font-size: 22px !important;
+        margin-bottom: 2px !important;
+    }
+
+    .card-subtitle {
+        font-size: 12px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .form-group {
+        margin-bottom: 11px !important;
+    }
+
+    .form-label {
+        font-size: 12px !important;
+        margin-bottom: 4px !important;
+    }
+
+    .input-box {
+        height: 42px !important;
+        min-height: 42px !important;
+    }
+
+    .input-box input {
+        font-size: 13.5px !important;
+        padding: 0 36px !important;
+    }
+
+    .karga-submit-btn {
+        height: 44px !important;
+        font-size: 14px !important;
+    }
+
+    .divider-row {
+        margin: 10px 0 !important;
+    }
+
+    .google-custom-btn {
+        height: 44px !important;
+    }
+
+    .google-btn-text {
+        font-size: 13px !important;
+    }
+
+    .google-btn-wrapper {
+        width: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .google-btn-wrapper iframe {
+        max-width: 100% !important;
+    }
+
+    .karga-footer {
+        font-size: 11px !important;
+        padding: 10px 12px 18px !important;
+    }
+}
+
+/* ==========================================================================
+   KARGAPH HOMEPAGE & MAP DASHBOARD (Target Match: 1672x941 reference)
+   ========================================================================== */
+
+.kp-dashboard-layout {
+    height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--page);
+    color: var(--text);
+    overflow: hidden;
+}
+
+/* 1. Desktop Header (64px high, Logo left, Navigation starting at x ≈ 445px) */
+.kp-header {
+    height: 64px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    background: var(--page);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 100;
+}
+
+.kp-header-brand-wrap {
+    width: 418px; /* Matches sidebar column width */
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.kp-brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+    cursor: default;
+}
+
+.kp-brand-icon {
+    color: var(--accent);
+}
+
+.kp-brand-title {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    color: #FFFFFF;
+}
+
+.kp-brand-accent {
+    color: var(--accent);
+}
+
+/* At desktop reference, Navigation starts at x ≈ 445px (28px padding + 418px) */
+.kp-header-nav {
+    position: absolute;
+    left: 446px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.kp-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    position: relative;
+    background: transparent;
+    border: none;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0 4px;
+    transition: color 0.18s ease;
+}
+
+.kp-nav-link:hover {
+    color: var(--text);
+}
+
+.kp-nav-link.active {
+    color: var(--text);
+}
+
+.kp-nav-indicator {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: transparent;
+    border-radius: 3px 3px 0 0;
+}
+
+.kp-nav-link.active .kp-nav-indicator {
+    background: var(--accent);
+}
+
+.kp-header-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-left: auto;
+}
+
+.kp-account-menu-wrap {
+    position: relative;
+}
+
+.kp-user-profile-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 5px 8px;
+    border-radius: 8px;
+    transition: background 0.18s ease;
+}
+
+.kp-user-profile-trigger:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.kp-user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.kp-user-initials {
+    display: grid;
+    place-items: center;
+    background: #182638;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 12.5px;
+    letter-spacing: 0.5px;
+    border: 1.5px solid #2B3D52;
+}
+
+.kp-account-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.kp-chevron {
+    color: var(--muted);
+    transition: transform 0.2s ease;
+}
+
+.kp-account-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 230px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    padding: 12px;
+    z-index: 250;
+    animation: fadeInDropdown 0.15s ease-out;
+}
+
+@keyframes fadeInDropdown {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.kp-account-info-header {
+    padding: 4px 6px 8px;
+}
+
+.kp-dropdown-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kp-dropdown-email {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kp-dropdown-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0;
+}
+
+.kp-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    background: transparent;
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.18s ease;
+}
+
+.kp-danger-item {
+    color: #F87171;
+}
+
+.kp-danger-item:hover {
+    background: rgba(248, 113, 113, 0.12);
+}
+
+.kp-delete-confirm-box {
+    padding: 8px 6px;
+    background: rgba(239, 68, 68, 0.08);
+    border-radius: 8px;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.kp-delete-warning {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: #FCA5A5;
+    font-weight: 600;
+}
+
+.kp-delete-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.kp-delete-confirm-btn {
+    background: #EF4444;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kp-delete-cancel-btn {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.kp-logout-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 8px;
+    transition: all 0.18s ease;
+}
+
+.kp-logout-btn:hover {
+    color: var(--accent);
+    background: rgba(255, 173, 31, 0.08);
+}
+
+/* 2. Main Page Layout (28px horizontal padding, 12px section gaps) */
+.kp-main-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 28px 16px;
+    gap: 12px;
+    overflow: hidden;
+}
+
+/* 3. Scenic Hero Banner (172px high, 32px text inset, 54px headline, 20px subtitle, scenery on right) */
+.kp-hero-banner {
+    min-height: 172px;
+    height: 172px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    background-color: #0B1220;
+    background-image: 
+        linear-gradient(90deg, 
+            #0B1220 0%, 
+            #0B1220 28%, 
+            rgba(11, 18, 32, 0.92) 40%, 
+            rgba(11, 18, 32, 0.5) 54%, 
+            rgba(11, 18, 32, 0.15) 68%, 
+            transparent 82%),
+        url('/images/kargaph-philippine-road.png');
+    background-position: left center, right 65%;
+    background-size: auto, cover;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+}
+
+.kp-hero-text-content {
+    max-width: 620px;
+    z-index: 2;
+}
+
+.kp-hero-heading {
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1.04;
+    margin: 0;
+    letter-spacing: -0.6px;
+}
+
+.kp-heading-white {
+    color: #FFFFFF;
+}
+
+.kp-heading-amber {
+    color: var(--amber);
+}
+
+.kp-hero-subtext {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin: 10px 0 0;
+}
+
+/* 4. Search Panel (118px high, Capped at ~1306px row 1, 48px control heights) */
+.kp-search-panel {
+    min-height: 72px;
+    height: auto;
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+}
+
+.kp-search-row-primary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 1306px;
+    width: 100%;
+}
+
+.kp-input-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0 14px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kp-input-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(255, 173, 31, 0.15);
+}
+
+.kp-filter-field {
+    flex: 1;
+    min-width: 220px;
+    height: 48px;
+}
+
+.kp-field-icon {
+    color: var(--muted);
+    flex-shrink: 0;
+}
+
+.kp-input-field input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14.5px;
+    width: 100%;
+}
+
+.kp-input-field input::placeholder {
+    color: #6C7D93;
+}
+
+.kp-btn-amber-search {
+    width: 200px;
+    height: 48px;
+    padding: 0;
+    background: var(--accent);
+    color: #0B1220;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: filter 0.18s ease, transform 0.18s ease;
+    flex-shrink: 0;
+}
+
+.kp-btn-amber-search:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.kp-btn-outline-location {
+    width: 218px;
+    height: 48px;
+    padding: 0;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    flex-shrink: 0;
+}
+
+.kp-btn-outline-location:hover {
+    background: #1E2D40;
+    border-color: #384C63;
+}
+
+.kp-btn-square-refresh {
+    width: 62px;
+    height: 48px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    flex-shrink: 0;
+}
+
+.kp-btn-square-refresh:hover {
+    background: #1E2D40;
+    border-color: #384C63;
+}
+
+.kp-search-row-secondary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.kp-btn-filter-favs {
+    width: 165px;
+    height: 48px;
+    padding: 0;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    flex-shrink: 0;
+}
+
+.kp-btn-filter-favs:hover {
+    border-color: #384C63;
+}
+
+.kp-btn-filter-favs.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(255, 173, 31, 0.08);
+}
+
+.kp-spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* 5. Main Workspace Grid (418px Sidebar + 12px Gap + Flexible Map, min-height: 510px) */
+.kp-workspace-grid {
+    flex: 1;
+    min-height: 510px;
+    display: flex;
+    gap: 12px;
+}
+
+/* 418px Station Sidebar */
+.kp-station-sidebar {
+    width: 418px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.kp-sidebar-header {
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.kp-sidebar-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.kp-sidebar-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+}
+
+.kp-count-badge {
+    background: #1C2B3F;
+    color: #8FA2BA;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 12px;
+    border: 1px solid #28394E;
+}
+
+.kp-sidebar-area {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 3px 0 0;
+}
+
+.kp-status-alert {
+    padding: 8px 12px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: #FCA5A5;
+    font-size: 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.kp-station-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+}
+
+/* Scrollbar */
+.kp-station-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.kp-station-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.kp-station-list::-webkit-scrollbar-thumb {
+    background: #1E2D40;
+    border-radius: 3px;
+}
+
+.kp-station-list::-webkit-scrollbar-thumb:hover {
+    background: #2D3F54;
+}
+
+.kp-loading-state,
+.kp-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Station Card (approx 112–118px height, 18px station titles, 14px details) */
+.kp-station-card {
+    background: #132030;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    min-height: 114px;
+    cursor: pointer;
+    transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.kp-station-card:hover {
+    border-color: #384C63;
+}
+
+.kp-station-card.selected {
+    border: 1.5px solid var(--accent);
+    box-shadow: 0 0 0 1px rgba(255, 173, 31, 0.25) inset;
+}
+
+.kp-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.kp-card-brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.kp-card-pump-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: rgba(255, 173, 31, 0.12);
+    border: 1px solid rgba(255, 173, 31, 0.3);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.kp-card-station-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kp-star-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    transition: color 0.18s ease;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.kp-star-btn:hover {
+    color: var(--accent);
+}
+
+.kp-card-info-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 3px;
+}
+
+.kp-info-icon {
+    color: #6C7D93;
+    flex-shrink: 0;
+}
+
+.kp-info-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kp-route-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-top: 6px;
+    padding: 4px 8px;
+    background: rgba(255, 173, 31, 0.09);
+    border: 1px solid rgba(255, 173, 31, 0.25);
+    border-radius: 6px;
+}
+
+.kp-route-summary-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kp-route-undo-chip {
+    background: rgba(255, 173, 31, 0.15);
+    border: 1px solid rgba(255, 173, 31, 0.35);
+    color: var(--accent);
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: all 0.15s ease;
+}
+
+.kp-route-undo-chip:hover {
+    background: #FFAD1F;
+    color: #0B1220;
+}
+
+.kp-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.kp-btn-directions {
+    height: 30px;
+    padding: 0 14px;
+    background: var(--accent);
+    color: #0B1220;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+}
+
+.kp-btn-directions:hover {
+    filter: brightness(1.08);
+}
+
+.kp-btn-undo-directions {
+    height: 30px;
+    padding: 0 12px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #F87171;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.kp-btn-undo-directions:hover {
+    background: #EF4444;
+    color: #FFFFFF;
+    border-color: #EF4444;
+}
+
+.kp-btn-undo-directions.kp-btn-overlay-directions {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13.5px;
+    border-radius: 8px;
+}
+
+.kp-link-gmaps {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: none;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: color 0.15s ease;
+}
+
+.kp-link-gmaps:hover {
+    color: var(--text);
+}
+
+/* 6. Flexible Map Column (min-height 510px, definite height) */
+.kp-map-column {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    min-height: 510px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* ==========================================================================
+   Plan Your Route Top Panel (Pixel-matched to reference screenshot)
+   ========================================================================== */
+
+.kp-plan-route-panel {
+    background: #111D2B;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.kp-plan-route-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--accent);
+}
+
+.kp-plan-route-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kp-btn-close-route-panel {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+}
+
+.kp-btn-close-route-panel:hover {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.kp-plan-route-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 0;
+    letter-spacing: -0.2px;
+}
+
+/* Endpoints Row: Origin ➔ Destination */
+.kp-plan-route-endpoints {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.kp-endpoint-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #172536;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13.5px;
+    color: #FFFFFF;
+}
+
+.kp-endpoint-origin {
+    width: 360px;
+    flex-shrink: 0;
+}
+
+.kp-origin-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #00D2FF;
+    box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.25);
+    flex-shrink: 0;
+}
+
+.kp-endpoint-arrow {
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.kp-endpoint-dest {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.kp-dest-pump-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: rgba(255, 208, 0, 0.15);
+    border: 1px solid rgba(255, 208, 0, 0.35);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.kp-endpoint-text {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+}
+
+.kp-endpoint-edit-icon {
+    color: #64748B;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    transition: color 0.15s ease;
+}
+
+.kp-endpoint-edit-icon:hover {
+    color: var(--accent);
+}
+
+/* Toolbar: 4 Vehicles, Metrics, Start Navigation */
+.kp-plan-route-actions-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+}
+
+.kp-plan-vehicles-grid {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.kp-plan-vehicle-btn {
+    width: 76px;
+    height: 58px;
+    background: #172536;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #8E9CAE;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+
+.kp-plan-vehicle-btn:hover {
+    border-color: #384C63;
+    color: #FFFFFF;
+}
+
+.kp-plan-vehicle-btn.active {
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    background: #172536;
+    box-shadow: 0 0 0 1px rgba(255, 208, 0, 0.25) inset;
+}
+
+.kp-plan-vehicle-label {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.kp-plan-metrics-group {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.kp-plan-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.kp-metric-value {
+    font-size: 22px;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1.1;
+    letter-spacing: -0.3px;
+}
+
+.kp-metric-label {
+    font-size: 11.5px;
+    color: #8E9CAE;
+    font-weight: 500;
+}
+
+.kp-btn-start-navigation {
+    height: 48px;
+    padding: 0 22px;
+    background: var(--accent);
+    color: #0B1220;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.15s ease;
+    flex-shrink: 0;
+}
+
+.kp-btn-start-navigation:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.kp-btn-start-navigation.driving {
+    background: rgba(239, 68, 68, 0.18);
+    border: 1.5px solid #EF4444;
+    color: #F87171;
+}
+
+.kp-btn-start-navigation.driving:hover {
+    background: #EF4444;
+    color: #FFFFFF;
+}
+
+.kp-plan-nav-buttons-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.kp-btn-remove-nav {
+    height: 48px;
+    padding: 0 18px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1.5px solid rgba(239, 68, 68, 0.45);
+    color: #F87171;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.kp-btn-remove-nav:hover {
+    background: #EF4444;
+    color: #FFFFFF;
+    border-color: #EF4444;
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    transform: translateY(-1px);
+}
+
+/* Recenter Button during Navigation */
+.kp-recenter-btn {
+    position: absolute;
+    bottom: 24px;
+    right: 20px;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(17, 29, 43, 0.94);
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    transition: all 0.2s ease;
+    backdrop-filter: blur(8px);
+    animation: fadeIn 0.25s ease-out;
+}
+
+.kp-recenter-btn:hover {
+    background: var(--accent);
+    color: #0B1220;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255, 208, 0, 0.35);
+}
+
+/* Location Status Banner */
+.kp-location-status-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    animation: fadeIn 0.2s ease-out;
+}
+
+.kp-location-status-banner.warning {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #FCD34D;
+}
+
+.kp-location-status-banner.error {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #FCA5A5;
+}
+
+.kp-location-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+
+/* Map Wrapper & Top Bar */
+.kp-map-wrapper {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    position: relative;
+    background: #111D2B;
+}
+
+.kp-map-top-bar {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.kp-map-route-indicator-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kp-btn-map-remove-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #FCA5A5;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    backdrop-filter: blur(8px);
+}
+
+.kp-btn-map-remove-nav:hover {
+    background: #EF4444;
+    color: #FFFFFF;
+    border-color: #EF4444;
+}
+
+.kp-estimated-route-label {
+    font-size: 11px;
+    color: #8FA2BA;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+.kp-map-layer-selector {
+    display: flex;
+    background: rgba(17, 29, 43, 0.95);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.kp-layer-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.kp-layer-btn:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.kp-layer-btn.active {
+    background: var(--accent);
+    color: #0B1220;
+    font-weight: 700;
+}
+
+.kp-map-wrapper .leaflet-container {
+    height: 100% !important;
+    width: 100% !important;
+    min-height: 510px !important;
+    background: #111D2B !important;
+    font-family: inherit;
+}
+
+.leaflet-tile-pane img,
+.leaflet-tile {
+    max-width: none !important;
+    max-height: none !important;
+}
+
+/* Leaflet Markers & Clustering */
+.leaflet-custom-marker {
+    background: transparent !important;
+    border: none !important;
+}
+
+.leaflet-cluster-pin {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #0B1220;
+    border: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+    transition: transform 0.18s ease;
+    cursor: pointer;
+}
+
+.leaflet-cluster-pin:hover {
+    transform: scale(1.2);
+    border-color: #FFC043;
+    color: #FFFFFF;
+}
+
+.leaflet-gas-pin {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #0B1220;
+    border: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+    transition: transform 0.18s ease;
+    cursor: pointer;
+}
+
+.leaflet-gas-pin:hover,
+.selected-marker .leaflet-gas-pin {
+    transform: scale(1.22);
+    box-shadow: 0 4px 14px rgba(255, 173, 31, 0.5);
+    border-color: #FFC043;
+}
+
+.leaflet-user-pin {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #00C3FF;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 0 0 8px rgba(0, 195, 255, 0.3), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Floating Selected Station Card (~500px wide, bottom-left overlay) */
+.kp-map-overlay-card {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    z-index: 1000;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    width: 500px;
+    max-width: calc(100% - 40px);
+    animation: slideUpOverlay 0.2s ease-out;
+}
+
+@keyframes slideUpOverlay {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.kp-overlay-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.kp-overlay-pump-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(255, 173, 31, 0.15);
+    border: 1px solid rgba(255, 173, 31, 0.35);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.kp-overlay-details {
+    min-width: 0;
+}
+
+.kp-overlay-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kp-overlay-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kp-overlay-star-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 2px;
+    display: grid;
+    place-items: center;
+}
+
+.kp-overlay-subtext {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kp-btn-overlay-directions {
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    flex-shrink: 0;
+}
+
+/* 7. Responsive Styles */
+@media (max-width: 1200px) {
+    .kp-header-nav {
+        position: static;
+    }
+}
+
+@media (max-width: 1024px) {
+    .kp-dashboard-layout {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+    }
+
+    .kp-header-brand-wrap {
+        width: auto;
+    }
+
+    .kp-header-nav {
+        position: static;
+    }
+
+    .kp-main-content {
+        overflow: visible;
+    }
+
+    .kp-workspace-grid {
+        flex-direction: column-reverse;
+        min-height: auto;
+    }
+
+    .kp-station-sidebar {
+        width: 100%;
+        height: 380px;
+    }
+
+    .kp-map-column {
+        height: 480px;
+        min-height: 480px;
+        flex: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .kp-header {
+        padding: 0 16px;
+    }
+
+    .kp-brand-title {
+        font-size: 24px;
+    }
+
+    .kp-header-brand-wrap {
+        width: auto;
+    }
+
+    .kp-main-content {
+        padding: 10px 16px;
+    }
+
+    .kp-hero-banner {
+        height: auto;
+        min-height: 140px;
+        padding: 18px 20px;
+        background-image: 
+            linear-gradient(90deg, 
+                rgba(11, 18, 32, 0.94) 0%, 
+                rgba(11, 18, 32, 0.88) 55%, 
+                rgba(11, 18, 32, 0.65) 100%),
+            url('/images/kargaph-philippine-road.png');
+        background-position: center, right 60%;
+        background-size: cover;
+    }
+
+    .kp-hero-heading {
+        font-size: clamp(26px, 6vw, 34px);
+        line-height: 1.1;
+    }
+
+    .kp-hero-subtext {
+        font-size: clamp(13px, 3.8vw, 15px);
+        margin-top: 6px;
+    }
+
+    .kp-search-panel {
+        height: auto;
+        padding: 14px;
+    }
+
+    .kp-search-row-primary,
+    .kp-search-row-secondary {
+        flex-wrap: wrap;
+    }
+
+    .kp-location-field,
+    .kp-btn-amber-search,
+    .kp-btn-outline-location,
+    .kp-filter-field,
+    .kp-btn-filter-favs {
+        width: 100%;
+    }
+
+    .kp-btn-square-refresh {
+        width: 48px;
+    }
+
+    .kp-map-overlay-card {
+        bottom: 12px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ==========================================================================
+   Existing Accounts Section & Account Removal
+   ========================================================================== */
+
+.existing-accounts-box {
+    margin-top: 18px;
+    padding-top: 0;
+    border-top: none;
+}
+
+.existing-accounts-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    border: none;
+    color: #8E9CAE;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 0;
+    transition: color 0.2s ease;
+}
+
+.existing-accounts-toggle:hover {
+    color: var(--amber);
+}
+
+.existing-accounts-badge {
+    background: rgba(253, 153, 17, 0.15);
+    color: var(--amber);
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-left: 8px;
+}
+
+.accounts-list {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.account-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: #141E2C;
+    border: 1px solid #1E2D40;
+    border-radius: 9px;
+    transition: all 0.2s ease;
+}
+
+.account-item:hover {
+    border-color: #2D3F57;
+    background: #182435;
+}
+
+.account-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+}
+
+.account-avatar-img {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #2D3D52;
+    flex-shrink: 0;
+}
+
+.account-avatar-initials {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FD9911, #FF8A00);
+    color: #0B1220;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.account-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.account-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.account-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #FFFFFF;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.account-provider-tag {
+    font-size: 9.5px;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.account-provider-tag.google {
+    background: #1E3A8A;
+    color: #93C5FD;
+}
+
+.account-provider-tag.local {
+    background: rgba(253, 153, 17, 0.15);
+    color: #FD9911;
+}
+
+.account-email {
+    font-size: 11px;
+    color: #6C7D93;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.account-delete-btn {
+    background: transparent;
+    border: none;
+    color: #6C7D93;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.account-delete-btn:hover {
+    color: #EF4444;
+    background: rgba(239, 68, 68, 0.12);
+}
+
+/* Inline Delete Confirmation */
+.account-delete-confirm {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+}
+
+.account-delete-confirm-btn {
+    background: #EF4444;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.account-delete-confirm-btn:hover {
+    opacity: 0.9;
+}
+
+.account-delete-cancel-btn {
+    background: transparent;
+    color: #8E9CAE;
+    border: none;
+    border-radius: 5px;
+    padding: 4px 6px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.account-delete-cancel-btn:hover {
+    color: #FFFFFF;
+}
+
+/* Delete my account button in Home.jsx header */
+.delete-account-btn {
+    background: transparent !important;
+    border: 1px solid rgba(239, 68, 68, 0.4) !important;
+    color: #EF4444 !important;
+    font-size: 12px !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.delete-account-btn:hover {
+    background: rgba(239, 68, 68, 0.15) !important;
+    border-color: #EF4444 !important;
+}
+
+/* ==========================================================================
+   Smooth Transitions & Micro-Interactions (Auth Form, Exit, Homepage Entrance)
+   ========================================================================== */
+
+/* 1. Switching between Sign in and Create account (~250ms duration with smooth ease-out) */
+.karga-card {
+    transition: min-height 0.25s cubic-bezier(0, 0, 0.2, 1), height 0.25s cubic-bezier(0, 0, 0.2, 1), box-shadow 0.25s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.rules-dropdown {
+    overflow: hidden;
+    margin-bottom: 14px;
+    transition: max-height 0.25s cubic-bezier(0, 0, 0.2, 1), opacity 0.25s ease-out;
+}
+
+.card-animated-body {
+    width: 100%;
+    will-change: transform, opacity;
+}
+
+.card-animated-body.stage-exiting {
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Desktop Horizontal Transitions: Outgoing slides 16px sideways & fades, incoming enters from opposite direction */
+@media (min-width: 769px) {
+    /* Switch to Sign In (outgoing moves left, incoming enters from right) */
+    .card-animated-body.dir-to-login.stage-exiting {
+        animation: formExitToLeft 0.11s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .card-animated-body.dir-to-login.stage-entering {
+        animation: formEnterFromRight 0.14s cubic-bezier(0, 0, 0.2, 1) forwards;
+    }
+
+    /* Switch to Create Account (reverse direction: outgoing moves right, incoming enters from left) */
+    .card-animated-body.dir-to-signup.stage-exiting {
+        animation: formExitToRight 0.11s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .card-animated-body.dir-to-signup.stage-entering {
+        animation: formEnterFromLeft 0.14s cubic-bezier(0, 0, 0.2, 1) forwards;
+    }
+}
+
+@keyframes formExitToLeft {
+    0% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(-16px); }
+}
+@keyframes formEnterFromRight {
+    0% { opacity: 0; transform: translateX(16px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes formExitToRight {
+    0% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(16px); }
+}
+@keyframes formEnterFromLeft {
+    0% { opacity: 0; transform: translateX(-16px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+/* Mobile Vertical Transitions: 8px vertical movement to prevent horizontal overflow */
+@media (max-width: 768px) {
+    .card-animated-body.dir-to-login.stage-exiting {
+        animation: formExitMobileUp 0.11s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .card-animated-body.dir-to-login.stage-entering {
+        animation: formEnterMobileDown 0.14s cubic-bezier(0, 0, 0.2, 1) forwards;
+    }
+    .card-animated-body.dir-to-signup.stage-exiting {
+        animation: formExitMobileDown 0.11s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .card-animated-body.dir-to-signup.stage-entering {
+        animation: formEnterMobileUp 0.14s cubic-bezier(0, 0, 0.2, 1) forwards;
+    }
+}
+
+@keyframes formExitMobileUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes formEnterMobileDown {
+    0% { opacity: 0; transform: translateY(8px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes formExitMobileDown {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(8px); }
+}
+@keyframes formEnterMobileUp {
+    0% { opacity: 0; transform: translateY(-8px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* 2. Successful sign-in or account creation: Fade out auth content while background remains stationary */
+.karga-auth-page.is-exiting-page .karga-main-grid,
+.karga-auth-page.is-exiting-page .karga-header,
+.karga-auth-page.is-exiting-page .karga-footer {
+    opacity: 0;
+    transform: scale(0.99);
+    transition: opacity 0.38s cubic-bezier(0.4, 0, 0.2, 1), transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+}
+
+/* 3. Homepage entrance: Staggered reveal under 600ms; Map with opacity only */
+.kp-entering .kp-hero-banner {
+    animation: kpSectionFadeUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+}
+.kp-entering .kp-search-panel {
+    animation: kpSectionFadeUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 50ms both;
+}
+.kp-entering .kp-station-sidebar {
+    animation: kpSectionFadeUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+}
+.kp-entering .kp-plan-route-panel {
+    animation: kpSectionFadeUp 280ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+}
+/* Map appears with OPACITY ONLY to preserve Leaflet map coordinates, size, and tiles */
+.kp-entering .kp-map-wrapper {
+    animation: kpMapFadeOnly 300ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+@keyframes kpSectionFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes kpMapFadeOnly {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Once entered (after 550ms), cancel entrance animations so real-time GPS/search/click updates never replay */
+.kp-dashboard-layout.kp-entered .kp-hero-banner,
+.kp-dashboard-layout.kp-entered .kp-search-panel,
+.kp-dashboard-layout.kp-entered .kp-station-sidebar,
+.kp-dashboard-layout.kp-entered .kp-plan-route-panel,
+.kp-dashboard-layout.kp-entered .kp-map-wrapper,
+.kp-dashboard-layout.kp-entered {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+}
+
+/* 4. Interaction Feedback: Buttons quick transition and subtle pressed state */
+button,
+.karga-submit-btn,
+.google-custom-btn,
+.switch-btn,
+.kp-btn-amber-search,
+.kp-btn-outline-location,
+.kp-btn-square-refresh,
+.kp-btn-filter-favs,
+.kp-btn-directions,
+.kp-btn-start-navigation,
+.kp-layer-btn,
+.kp-nav-link {
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+button:active:not(:disabled),
+.karga-submit-btn:active:not(:disabled),
+.google-custom-btn:active:not(:disabled),
+.kp-btn-amber-search:active:not(:disabled),
+.kp-btn-outline-location:active:not(:disabled),
+.kp-btn-square-refresh:active:not(:disabled),
+.kp-btn-filter-favs:active:not(:disabled),
+.kp-btn-directions:active:not(:disabled),
+.kp-btn-start-navigation:active:not(:disabled),
+.kp-plan-vehicle-btn:active:not(:disabled),
+.kp-layer-btn:active:not(:disabled) {
+    transform: scale(0.975);
+}
+
+/* Vehicle controls border & background animation */
+.kp-plan-vehicle-btn {
+    transition: border-color 0.22s cubic-bezier(0, 0, 0.2, 1), background-color 0.22s cubic-bezier(0, 0, 0.2, 1), color 0.22s cubic-bezier(0, 0, 0.2, 1), box-shadow 0.22s cubic-bezier(0, 0, 0.2, 1), transform 0.12s ease;
+}
+.kp-plan-vehicle-btn.active {
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    background: #172536;
+    box-shadow: 0 0 0 1px rgba(255, 173, 31, 0.45) inset;
+}
+
+/* Station cards gentle selection feedback */
+.kp-station-card {
+    transition: border-color 0.2s cubic-bezier(0, 0, 0.2, 1), background-color 0.2s cubic-bezier(0, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0, 0, 0.2, 1), transform 0.15s ease;
+}
+.kp-station-card:active {
+    transform: scale(0.985);
+}
+.kp-station-card.selected {
+    border: 1.5px solid var(--accent);
+    background: #152436;
+    box-shadow: 0 0 0 1px rgba(255, 173, 31, 0.4) inset, 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Hover effects applied exclusively on devices supporting hover */
+@media (hover: hover) and (pointer: fine) {
+    .kp-station-card:hover {
+        border-color: #384C63;
+        background: #152436;
+        transform: translateY(-1px);
+    }
+    .kp-btn-amber-search:hover:not(:disabled) {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+    }
+    .kp-btn-start-navigation:hover:not(:disabled) {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+    }
+    .kp-plan-vehicle-btn:hover:not(.active) {
+        border-color: #384C63;
+        color: #FFFFFF;
+        background: #1a2a3d;
+    }
+    .google-custom-btn:hover:not(:disabled) {
+        background: #253142;
+        border-color: #384c66;
+    }
+}
+
+/* 5. Accessibility & Reduced Motion */
+:focus-visible {
+    outline: 2px solid var(--amber) !important;
+    outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .card-animated-body,
+    .kp-hero-banner,
+    .kp-search-panel,
+    .kp-station-sidebar,
+    .kp-plan-route-panel,
+    .kp-map-wrapper,
+    .kp-dashboard-layout {
+        animation: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+        transition: none !important;
+    }
+}
+
+/* 2. Vehicle Selector in Sidebar Route Box */
+.kp-route-box {
+    margin: 12px 0 10px 0;
+    padding: 12px;
+    background: rgba(11, 18, 32, 0.65);
+    border: 1px solid rgba(255, 173, 31, 0.3);
+    border-radius: 12px;
+    animation: kargaFadeInUp 0.3s ease-out;
+}
+
+.kp-vehicle-selector-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+.kp-vehicle-selected-pill {
+    background: rgba(255, 173, 31, 0.18);
+    color: var(--amber);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.kp-vehicle-tabs-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.kp-vehicle-tab-btn {
+    background: rgba(23, 37, 54, 0.8);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.2s ease;
+}
+
+.kp-vehicle-tab-btn:hover {
+    background: rgba(255, 173, 31, 0.1);
+    border-color: rgba(255, 173, 31, 0.4);
+    color: var(--text-primary);
+    transform: translateY(-2px);
+}
+
+.kp-vehicle-tab-btn.active {
+    background: linear-gradient(180deg, rgba(255, 173, 31, 0.22) 0%, rgba(255, 173, 31, 0.08) 100%);
+    border-color: var(--amber);
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(255, 173, 31, 0.25);
+    transform: translateY(-2px);
+}
+
+.kp-vehicle-tab-top {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.kp-vehicle-tab-btn.active .kp-vehicle-tab-top svg {
+    color: var(--amber);
+}
+
+.kp-vehicle-tab-name {
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.kp-vehicle-tab-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 10px;
+    line-height: 1.2;
+}
+
+.kp-vehicle-km {
+    font-weight: 700;
+    color: var(--amber);
+}
+
+.kp-vehicle-min {
+    color: var(--muted);
+}
+
+.kp-vehicle-tab-btn.active .kp-vehicle-min {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* Waze Control Strip in Sidebar */
+.kp-waze-control-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.kp-btn-waze-action {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: linear-gradient(135deg, #00C3FF 0%, #0088FF 100%);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 195, 255, 0.3);
+    transition: all 0.2s ease;
+}
+
+.kp-btn-waze-action:hover {
+    box-shadow: 0 6px 18px rgba(0, 195, 255, 0.45);
+    transform: translateY(-1px);
+}
+
+.kp-btn-waze-action.driving {
+    background: linear-gradient(135deg, #FFAD1F 0%, #FF8A00 100%);
+    color: #0B1220;
+    box-shadow: 0 4px 14px rgba(255, 173, 31, 0.4);
+    animation: wazeDrivePulse 1.5s infinite;
+}
+
+@keyframes wazeDrivePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 173, 31, 0.5); }
+    50% { box-shadow: 0 0 0 8px rgba(255, 173, 31, 0); }
+}
+
+.kp-btn-waze-reset {
+    padding: 8px 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.kp-btn-waze-reset:hover {
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.kp-waze-live-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: #7DD3FC;
+    background: rgba(0, 195, 255, 0.08);
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 195, 255, 0.2);
+}
+
+.waze-live-pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #00E5FF;
+    box-shadow: 0 0 8px #00E5FF;
+    animation: wazeDotPulse 1.2s infinite;
+    flex-shrink: 0;
+}
+
+@keyframes wazeDotPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+/* 3. Waze HUD on the Map */
+.kp-map-route-indicator.waze-hud {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    background: rgba(17, 29, 43, 0.94);
+    border: 1px solid rgba(255, 173, 31, 0.4);
+    border-radius: 14px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 173, 31, 0.2);
+    backdrop-filter: blur(12px);
+    max-width: 90%;
+    animation: wazeHudSlideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes wazeHudSlideDown {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -16px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+.waze-hud-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.waze-hud-emoji {
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.waze-hud-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.waze-hud-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    color: #FFFFFF;
+}
+
+.waze-hud-title b {
+    color: var(--amber);
+}
+
+.waze-hud-sep {
+    color: var(--text-muted);
+}
+
+.waze-hud-tag {
+    font-size: 10px;
+    background: rgba(255, 173, 31, 0.2);
+    color: var(--amber);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.waze-hud-sub {
+    font-size: 11px;
+    color: #94A3B8;
+}
+
+.waze-hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kp-hud-drive-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(135deg, #FFAD1F 0%, #FF8A00 100%);
+    color: #0B1220;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(255, 173, 31, 0.35);
+    transition: all 0.2s ease;
+}
+
+.kp-hud-drive-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(255, 173, 31, 0.5);
+}
+
+.kp-hud-drive-btn.driving {
+    background: #00C3FF;
+    color: #0B1220;
+    box-shadow: 0 2px 10px rgba(0, 195, 255, 0.45);
+}
+
+/* 4. Waze Vehicle Marker on Map */
+.waze-vehicle-pin {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.waze-radar-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: rgba(0, 195, 255, 0.25);
+    border: 2px solid rgba(0, 195, 255, 0.6);
+    animation: wazeRadarPulse 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+@keyframes wazeRadarPulse {
+    0% {
+        transform: scale(0.6);
+        opacity: 0.9;
+    }
+    100% {
+        transform: scale(2.2);
+        opacity: 0;
+    }
+}
+
+.waze-vehicle-core {
+    position: relative;
+    z-index: 2;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #0B1220;
+    border: 2.5px solid #FFAD1F;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 10px rgba(255, 173, 31, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: transform 0.2s ease;
+}
+
+/* 5. Arrival Notification Banner */
+.waze-arrival-card {
+    position: absolute;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1001;
+    background: linear-gradient(135deg, #064E3B 0%, #065F46 100%);
+    border: 1px solid #10B981;
+    border-radius: 12px;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(16, 185, 129, 0.4);
+    animation: wazeArrivalBounce 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes wazeArrivalBounce {
+    0% { opacity: 0; transform: translate(-50%, -20px) scale(0.9); }
+    60% { transform: translate(-50%, 4px) scale(1.02); }
+    100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.waze-arrival-icon {
+    font-size: 26px;
+}
+
+.waze-arrival-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.waze-arrival-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #FFFFFF;
+}
+
+.waze-arrival-desc {
+    margin: 2px 0 0 0;
+    font-size: 12px;
+    color: #A7F3D0;
+}
+
+.waze-arrival-btn {
+    background: #FFFFFF;
+    color: #064E3B;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.waze-arrival-btn:hover {
+    background: #D1FAE5;
+    transform: scale(1.05);
+}
+
+/* 6. Vehicle Chips in Map Overlay Card */
+.kp-overlay-vehicles-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.kp-overlay-vehicle-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 3px 7px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.kp-overlay-vehicle-chip:hover {
+    background: rgba(255, 173, 31, 0.12);
+    border-color: rgba(255, 173, 31, 0.35);
+    color: var(--text-primary);
+}
+
+.kp-overlay-vehicle-chip.active {
+    background: rgba(255, 173, 31, 0.2);
+    border-color: var(--amber);
+    color: var(--amber);
+    font-weight: 700;
+}
+
+@media (max-width: 768px) {
+    .kp-dashboard-layout {
+        height: auto !important;
+        min-height: 100vh !important;
+        min-height: 100svh !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .kp-header {
+        height: auto !important;
+        min-height: 52px;
+        padding: 8px 12px !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 6px !important;
+    }
+
+    .kp-brand-title {
+        font-size: 20px !important;
+    }
+
+    .kp-header-brand-wrap {
+        width: auto !important;
+    }
+
+    .kp-header-nav {
+        order: 3;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+        padding-top: 6px !important;
+        margin-top: 2px !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+        gap: 8px !important;
+        position: relative !important;
+        left: auto !important;
+        height: auto !important;
+    }
+
+    .kp-nav-link {
+        padding: 6px 12px !important;
+        font-size: 12.5px !important;
+        height: 32px !important;
+    }
+
+    .kp-main-content {
+        flex: none !important;
+        height: auto !important;
+        min-height: auto !important;
+        overflow: visible !important;
+        padding: 8px 10px 32px 10px !important;
+        gap: 10px !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+    }
+
+    .kp-hero-banner {
+        height: auto !important;
+        min-height: 90px !important;
+        padding: 12px 14px !important;
+        margin-bottom: 0 !important;
+        border-radius: 10px !important;
+        background-image: 
+            linear-gradient(90deg, 
+                rgba(11, 18, 32, 0.94) 0%, 
+                rgba(11, 18, 32, 0.88) 55%, 
+                rgba(11, 18, 32, 0.65) 100%),
+            url('/images/kargaph-philippine-road.png');
+        background-position: center, right 60%;
+        background-size: cover;
+    }
+
+    .kp-hero-heading {
+        font-size: 20px !important;
+        line-height: 1.15 !important;
+    }
+
+    .kp-hero-subtext {
+        font-size: 11.5px !important;
+        margin-top: 3px !important;
+    }
+
+    .kp-search-panel {
+        height: auto !important;
+        padding: 10px 12px !important;
+        border-radius: 10px !important;
+        gap: 8px !important;
+    }
+
+    .kp-search-row-primary {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+    }
+
+    .kp-filter-field,
+    .kp-btn-filter-favs,
+    .kp-btn-outline-location,
+    .kp-btn-square-refresh {
+        width: 100% !important;
+        height: 40px !important;
+        font-size: 13px !important;
+    }
+
+    /* Plan Your Route Mobile Panel */
+    .kp-plan-route-panel {
+        padding: 12px 10px !important;
+        border-radius: 12px !important;
+        gap: 10px !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+    }
+
+    .kp-plan-route-endpoints {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        width: 100% !important;
+    }
+
+    .kp-endpoint-box {
+        width: 100% !important;
+        height: 38px !important;
+        padding: 0 10px !important;
+        font-size: 12.5px !important;
+        box-sizing: border-box !important;
+    }
+
+    .kp-endpoint-origin {
+        width: 100% !important;
+    }
+
+    .kp-endpoint-arrow {
+        transform: rotate(90deg) !important;
+        margin: -2px auto !important;
+        height: 14px !important;
+    }
+
+    .kp-plan-route-actions-row {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+        width: 100% !important;
+        align-items: stretch !important;
+    }
+
+    .kp-plan-vehicles-grid {
+        display: grid !important;
+        grid-template-columns: repeat(5, 1fr) !important;
+        width: 100% !important;
+        gap: 4px !important;
+    }
+
+    .kp-plan-vehicle-btn {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 48px !important;
+        padding: 4px 1px !important;
+        gap: 2px !important;
+        box-sizing: border-box !important;
+    }
+
+    .kp-plan-vehicle-btn svg {
+        width: 17px !important;
+        height: 17px !important;
+    }
+
+    .kp-plan-vehicle-label {
+        font-size: 9.5px !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+    }
+
+    .kp-plan-metrics-group {
+        display: flex !important;
+        justify-content: space-around !important;
+        width: 100% !important;
+        padding: 8px 0 !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        gap: 12px !important;
+    }
+
+    .kp-metric-value {
+        font-size: 16px !important;
+        font-weight: 800 !important;
+    }
+
+    .kp-metric-label {
+        font-size: 10.5px !important;
+    }
+
+    .kp-btn-start-navigation {
+        width: 100% !important;
+        height: 42px !important;
+        font-size: 13.5px !important;
+        justify-content: center !important;
+    }
+
+    .kp-plan-nav-buttons-group {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+        width: 100% !important;
+    }
+
+    .kp-btn-remove-nav {
+        width: 100% !important;
+        height: 42px !important;
+        font-size: 13.5px !important;
+        justify-content: center !important;
+    }
+
+    /* Workspace: Map on top, station list underneath */
+    .kp-workspace-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 12px !important;
+        width: 100% !important;
+        min-height: auto !important;
+        flex: none !important;
+    }
+
+    .kp-map-column {
+        order: 1 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: auto !important;
+        flex: none !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+    }
+
+    .kp-map-wrapper {
+        width: 100% !important;
+        height: 380px !important;
+        min-height: 380px !important;
+        flex: none !important;
+        border-radius: 12px !important;
+        overflow: hidden !important;
+    }
+
+    .kp-station-sidebar {
+        order: 2 !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: 460px !important;
+        overflow-y: auto !important;
+        box-sizing: border-box !important;
+        border-radius: 12px !important;
+        padding: 12px !important;
+    }
+
+    .kp-map-top-bar {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        top: 8px !important;
+        right: 8px !important;
+    }
+
+    .kp-layer-btn {
+        padding: 4px 8px !important;
+        font-size: 11px !important;
+        height: 28px !important;
+    }
+
+    .kp-map-overlay-card {
+        bottom: 10px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        max-width: none !important;
+        padding: 10px 12px !important;
+    }
+}
+
+/* ==========================================================================
+   Driver Profile & Account Customization Modal
+   ========================================================================== */
+
+.kp-driver-avatar-svg {
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: block;
+}
+
+.kp-profile-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(5, 10, 18, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: fadeInDropdown 0.16s ease-out;
+}
+
+.kp-profile-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.kp-profile-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.kp-profile-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.kp-profile-subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.kp-profile-close {
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.kp-profile-close:hover {
+    color: var(--text);
+    border-color: var(--accent);
+}
+
+.kp-profile-summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.kp-profile-summary-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.kp-profile-summary-name-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.kp-profile-summary-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.kp-profile-provider-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(253, 153, 17, 0.14);
+    border: 1px solid rgba(253, 153, 17, 0.35);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.kp-profile-summary-email {
+    font-size: 13px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.kp-profile-summary-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.kp-profile-summary-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.kp-profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.kp-profile-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.kp-profile-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.kp-avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+}
+
+.kp-avatar-option {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 10px;
+    background: var(--input);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+
+.kp-avatar-option:hover {
+    border-color: rgba(253, 153, 17, 0.55);
+    transform: translateY(-1px);
+}
+
+.kp-avatar-option.selected {
+    border-color: var(--accent);
+    background: rgba(253, 153, 17, 0.1);
+}
+
+.kp-avatar-option-icon {
+    display: grid;
+    place-items: center;
+}
+
+.kp-avatar-choice-img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--border);
+}
+
+.kp-avatar-choice-initials {
+    width: 48px;
+    height: 48px;
+    font-size: 16px;
+}
+
+.kp-avatar-option-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.kp-avatar-check {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #0B1220;
+    display: grid;
+    place-items: center;
+}
+
+.kp-profile-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.kp-profile-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kp-profile-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13.5px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.16s ease;
+}
+
+.kp-profile-input:focus {
+    border-color: var(--accent);
+}
+
+.kp-profile-input option {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.kp-profile-vehicle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.kp-profile-vehicle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.kp-profile-vehicle-chip:hover {
+    color: var(--text);
+    border-color: rgba(253, 153, 17, 0.5);
+}
+
+.kp-profile-vehicle-chip.active {
+    background: rgba(253, 153, 17, 0.14);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.kp-profile-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+}
+
+.kp-profile-hint {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.kp-profile-saved-toast {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #34d399;
+}
+
+.kp-profile-action-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kp-profile-btn-cancel {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.kp-profile-btn-cancel:hover {
+    color: var(--text);
+    border-color: var(--muted);
+}
+
+.kp-profile-btn-save {
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--amber-orange));
+    border: none;
+    color: #0B1220;
+    font-size: 13.5px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+}
+
+.kp-profile-btn-save:hover {
+    opacity: 0.92;
+}
+
+@media (max-width: 600px) {
+    .kp-profile-modal {
+        padding: 18px 16px;
+        border-radius: 14px;
+    }
+
+    .kp-profile-fields-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kp-profile-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .kp-profile-action-btns {
+        justify-content: flex-end;
+    }
+}
+
+/* ==========================================================================
+   Homepage Tools: City Search, Quick Filter Chips, Price Reports, Log & SOS
+   ========================================================================== */
+
+.kp-search-panel {
+    height: auto !important;
+    min-height: 62px;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px 14px !important;
+}
+
+.kp-city-search-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1.3;
+    min-width: 220px;
+}
+
+.kp-city-field {
+    flex: 1;
+}
+
+.kp-btn-city-go {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--amber-orange));
+    border: none;
+    color: #0B1220;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease;
+}
+
+.kp-btn-city-go:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.kp-quick-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.kp-chip-scroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    flex: 1;
+    min-width: 0;
+    scrollbar-width: none;
+}
+
+.kp-chip-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.kp-filter-chip {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.kp-filter-chip:hover {
+    color: var(--text);
+    border-color: rgba(253, 153, 17, 0.5);
+}
+
+.kp-filter-chip.active {
+    background: rgba(253, 153, 17, 0.16);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.kp-driver-tools-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.kp-tool-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.kp-tool-pill-btn:hover {
+    border-color: var(--accent);
+    background: rgba(253, 153, 17, 0.1);
+}
+
+.kp-tool-count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(253, 153, 17, 0.2);
+    color: var(--accent);
+}
+
+.kp-sos-pill-btn {
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.kp-sos-pill-btn:hover {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.2);
+    color: #ffffff;
+}
+
+/* Station card community price strip & button */
+.kp-card-price-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    margin-top: 6px;
+    border-radius: 8px;
+    background: rgba(253, 153, 17, 0.08);
+    border: 1px solid rgba(253, 153, 17, 0.25);
+}
+
+.kp-price-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.kp-price-tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.kp-price-meta {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.kp-btn-report-price {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.kp-btn-report-price:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* Tool Modals */
+.kp-tool-modal {
+    max-width: 520px;
+}
+
+.kp-tool-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kp-amber-text {
+    color: var(--accent) !important;
+}
+
+.kp-tool-price-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.kp-estimator-result-card {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--input);
+    border: 1px solid var(--border);
+}
+
+.kp-estimator-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.kp-estimator-stat-label {
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.kp-estimator-stat-value {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.kp-roundtrip-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.kp-roundtrip-toggle input {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+}
+
+/* Fuel Log */
+.kp-log-submit-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.kp-log-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.kp-fuel-log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+}
+
+.kp-fuel-log-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 20px 12px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.kp-fuel-log-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+}
+
+.kp-fuel-log-main {
+    min-width: 0;
+}
+
+.kp-fuel-log-station {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.kp-fuel-log-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.kp-fuel-log-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.kp-fuel-log-amount {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.kp-fuel-log-del {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+}
+
+.kp-fuel-log-del:hover {
+    color: #f87171;
+    background: rgba(239, 68, 68, 0.12);
+}
+
+/* Roadside SOS Modal */
+.kp-sos-title {
+    color: #fca5a5;
+}
+
+.kp-sos-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.kp-sos-map-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: rgba(253, 153, 17, 0.14);
+    border: 1px solid rgba(253, 153, 17, 0.4);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.15s ease;
+}
+
+.kp-sos-map-btn:hover {
+    background: rgba(253, 153, 17, 0.24);
+}
+
+.kp-hotline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.kp-hotline-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+}
+
+.kp-hotline-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.kp-hotline-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.kp-hotline-desc {
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.kp-hotline-call-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.kp-hotline-call-btn:hover {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+@media (max-width: 768px) {
+    .kp-city-search-form {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .kp-driver-tools-group {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .kp-tool-pill-btn {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .kp-tool-price-grid,
+    .kp-estimator-result-card,
+    .kp-sos-quick-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .kp-log-submit-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+/* Google Sign-In Email Alert Banner */
+.kp-login-alert-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    border: 1px solid rgba(253, 153, 17, 0.4);
+    background: rgba(253, 153, 17, 0.12);
+    color: var(--text);
+}
+
+.kp-login-alert-banner.sent {
+    border-color: rgba(52, 211, 153, 0.45);
+    background: rgba(16, 185, 129, 0.14);
+}
+
+.kp-login-alert-text strong {
+    color: var(--accent);
+}
+
+.kp-login-alert-banner.sent .kp-login-alert-text strong {
+    color: #34d399;
+}
+
+.kp-login-alert-close {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.kp-login-alert-close:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================================================
+   Settings, Security & Help/Support Hub Modal
+   ========================================================================== */
+
+.kp-hub-modal {
+    max-width: 600px;
+}
+
+.kp-hub-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.kp-hub-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.kp-hub-tab:hover {
+    color: var(--text);
+}
+
+.kp-hub-tab.active {
+    background: rgba(253, 153, 17, 0.16);
+    color: var(--accent);
+}
+
+.kp-toggle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.kp-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    cursor: pointer;
+}
+
+.kp-toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+}
+
+.kp-toggle-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.kp-toggle-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.kp-security-status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.kp-security-card {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.kp-security-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.kp-security-card-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+.kp-security-badge {
+    align-self: flex-start;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.kp-security-badge.ok {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.kp-security-badge.warn {
+    background: rgba(253, 153, 17, 0.16);
+    color: var(--accent);
+    border: 1px solid rgba(253, 153, 17, 0.35);
+}
+
+.kp-security-pw-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--input);
+    border: 1px solid var(--border);
+}
+
+.kp-security-pw-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.kp-activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.kp-activity-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+}
+
+.kp-activity-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.kp-activity-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.kp-security-logout-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.kp-security-logout-all-btn:hover {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+.kp-profile-textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13.5px;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 84px;
+    outline: none;
+}
+
+.kp-profile-textarea:focus {
+    border-color: var(--accent);
+}
+
+.kp-support-success {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: #6ee7b7;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.kp-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kp-faq-item {
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.kp-faq-question {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.kp-faq-answer {
+    margin: 0;
+    padding: 0 12px 11px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .kp-security-status-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kp-hub-tab span {
+        font-size: 12px;
+    }
+}
+
+/* ==========================================================================
+   Amenities, Ratings, Sorter, LTO Reminders, Fuel Advisory & Voice Alerts
+   ========================================================================== */
+
+.kp-nav-alert-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 2px var(--surface);
+    display: inline-block;
+}
+
+.kp-fuel-advisory-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+}
+
+.kp-advisory-content {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.kp-advisory-badge {
+    font-weight: 800;
+    color: var(--accent);
+    font-size: 12px;
+}
+
+.kp-advisory-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.kp-advisory-pill.up {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.kp-advisory-pill.down {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.kp-advisory-note {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.kp-maint-alert-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: rgba(253, 153, 17, 0.12);
+    border: 1px solid rgba(253, 153, 17, 0.4);
+    font-size: 12.5px;
+    color: var(--text);
+}
+
+.kp-maint-alert-text strong {
+    color: var(--accent);
+}
+
+.kp-maint-alert-btn {
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #0B1220;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.kp-sidebar-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.kp-sort-select {
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 600;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+}
+
+.kp-sort-select:focus {
+    border-color: var(--accent);
+}
+
+.kp-card-rating-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #FFB000;
+    background: rgba(255, 176, 0, 0.14);
+    border: 1px solid rgba(255, 176, 0, 0.3);
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.kp-card-amenities-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+}
+
+.kp-amenity-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 2px 7px;
+    border-radius: 6px;
+}
+
+.kp-star-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kp-star-rate-btn {
+    background: transparent;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    transition: transform 0.12s ease;
+}
+
+.kp-star-rate-btn:hover {
+    transform: scale(1.12);
+}
+
+.kp-star-rate-label {
+    margin-left: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.kp-amenity-tag-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.kp-amenity-toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.kp-amenity-toggle-chip:hover {
+    color: var(--text);
+    border-color: rgba(253, 153, 17, 0.5);
+}
+
+.kp-amenity-toggle-chip.active {
+    background: rgba(253, 153, 17, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.kp-profile-maint-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(253, 153, 17, 0.06);
+    border: 1px solid rgba(253, 153, 17, 0.25);
+}
+
+.kp-profile-maint-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.kp-lto-month-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(253, 153, 17, 0.16);
+    padding: 2px 9px;
+    border-radius: 999px;
+}
+
+.kp-plan-route-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kp-voice-toggle-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.kp-voice-toggle-btn.on {
+    border-color: rgba(253, 153, 17, 0.5);
+    color: var(--accent);
+    background: rgba(253, 153, 17, 0.12);
+}
+
+.kp-install-pwa-btn {
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.12);
+}
+
+.kp-install-pwa-btn:hover {
+    border-color: #34d399;
+    background: rgba(16, 185, 129, 0.22);
+}
+
+@media (max-width: 600px) {
+    .kp-maint-alert-bar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .kp-sidebar-sub-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* ==========================================================================
+   Light Theme Mode, Larger Driver Text & Extra Settings Controls
+   ========================================================================== */
+
+:root[data-theme="light"] {
+    --page: #F1F5F9;
+    --surface: #FFFFFF;
+    --input: #F8FAFC;
+    --accent: #E68600;
+    --text: #0F172A;
+    --muted: #475569;
+    --border: #CBD5E1;
+
+    --page-bg: #F1F5F9;
+    --card-bg: #FFFFFF;
+    --input-bg: #F8FAFC;
+    --input-border: #CBD5E1;
+    --card-border: rgba(15, 23, 42, 0.1);
+    --amber: #E68600;
+    --amber-orange: #D97706;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: rgba(15, 23, 42, 0.72);
+
+    --bg: #F1F5F9;
+    --card: #FFFFFF;
+    --t: #0F172A;
+    --m: #475569;
+}
+
+:root[data-theme="light"] .kp-amenity-badge {
+    color: #334155;
+    background: rgba(15, 23, 42, 0.06);
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .kp-hero-banner .kp-heading-white,
+:root[data-theme="light"] .kp-hero-banner .kp-hero-subtext {
+    color: #FFFFFF;
+}
+
+/* Larger Driver Text Accessibility Mode */
+.kp-large-text .kp-card-station-name {
+    font-size: 17px !important;
+}
+
+.kp-large-text .kp-info-text,
+.kp-large-text .kp-price-tag,
+.kp-large-text .kp-sidebar-area {
+    font-size: 14px !important;
+}
+
+.kp-large-text .kp-metric-value {
+    font-size: 22px !important;
+}
+
+.kp-large-text .kp-btn-directions,
+.kp-large-text .kp-btn-report-price,
+.kp-large-text .kp-filter-chip {
+    font-size: 13.5px !important;
+}
+
+/* Voice & Export Settings Controls */
+.kp-settings-voice-box {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+}
+
+.kp-settings-voice-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.kp-test-voice-btn {
+    height: 40px;
+    white-space: nowrap;
+}
+
+.kp-export-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+}
+
+.kp-export-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* ==========================================================================
+   KargaPH Admin Dashboard
+   ========================================================================== */
+
+.kp-nav-admin-link,
+.kp-dropdown-admin-item {
+    color: var(--accent) !important;
+    font-weight: 700 !important;
+}
+
+.kp-admin-page {
+    min-height: 100vh;
+    background: var(--page);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+}
+
+.kp-admin-header {
+    height: 64px;
+    padding: 0 28px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.kp-admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.kp-admin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(253, 153, 17, 0.14);
+    border: 1px solid rgba(253, 153, 17, 0.35);
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.kp-admin-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.kp-admin-btn-primary {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), var(--amber-orange));
+    border: none;
+    color: #0B1220;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.kp-admin-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 9px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.kp-admin-btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.kp-admin-main {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 22px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.kp-admin-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.kp-admin-stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kp-admin-stat-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.kp-admin-stat-val {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.kp-green-text {
+    color: #34d399 !important;
+}
+
+.kp-admin-tabs {
+    max-width: 560px;
+}
+
+.kp-admin-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.kp-admin-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.kp-admin-panel-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.kp-admin-filter-group {
+    display: flex;
+    gap: 6px;
+}
+
+.kp-admin-search {
+    min-width: 240px;
+    max-width: 320px;
+}
+
+.kp-admin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.kp-admin-ticket-card {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.kp-admin-ticket-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.kp-admin-ticket-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 14px;
+}
+
+.kp-admin-ticket-subject {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.kp-admin-meta {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.kp-admin-ticket-msg {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--surface);
+    border-left: 3px solid var(--accent);
+    font-size: 13.5px;
+    color: var(--text);
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+.kp-admin-ticket-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.kp-admin-user-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+
+.kp-admin-user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.kp-admin-user-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 14px;
+}
+
+.kp-admin-user-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 768px) {
+    .kp-admin-header {
+        height: auto;
+        padding: 12px 16px;
+        flex-wrap: wrap;
+    }
+
+    .kp-admin-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .kp-admin-main {
+        padding: 16px;
+    }
+}
+
+/* Admin Overview, Analytics Bars, System Health & Broadcast Banner */
+.kp-admin-stat-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.kp-admin-tabs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.kp-admin-tabs-bar .kp-hub-tab {
+    padding: 0 14px;
+}
+
+.kp-admin-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.kp-admin-span-2 {
+    grid-column: span 2;
+}
+
+.kp-analytics-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.kp-bar-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kp-bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text);
+}
+
+.kp-bar-track {
+    height: 9px;
+    border-radius: 999px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.kp-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+}
+
+.kp-bar-fill.amber {
+    background: linear-gradient(90deg, var(--accent), var(--amber-orange));
+}
+
+.kp-bar-fill.blue {
+    background: linear-gradient(90deg, #3b82f6, #60a5fa);
+}
+
+.kp-bar-fill.green {
+    background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.kp-health-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.kp-health-item {
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.kp-broadcast-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--text);
+    border: 1px solid rgba(253, 153, 17, 0.45);
+    background: rgba(253, 153, 17, 0.14);
+}
+
+.kp-broadcast-banner.warning {
+    border-color: rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.14);
+}
+
+.kp-broadcast-banner.success {
+    border-color: rgba(52, 211, 153, 0.45);
+    background: rgba(16, 185, 129, 0.14);
+}
+
+@media (max-width: 768px) {
+    .kp-admin-overview-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kp-admin-span-2 {
+        grid-column: span 1;
+    }
+
+    .kp-health-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.kp-verified-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.kp-admin-reply-box {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+}
+
+.kp-admin-reply-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* ==========================================================================
+   EV Charging Stations (Electric Car Support)
+   ========================================================================== */
+
+.leaflet-ev-pin {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #0B1B24;
+    border: 2.5px solid #34D399;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.45);
+}
+
+.kp-chip-ev {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #34D399;
+}
+
+.kp-chip-ev:hover {
+    border-color: #34D399;
+    color: #6EE7B7;
+}
+
+.kp-chip-ev.active {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: #34D399;
+    color: #34D399;
+}
+
+.kp-card-ev-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: #34D399;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.kp-ev-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #34D399;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.kp-ev-info-icon {
+    color: #34D399;
+    flex-shrink: 0;
+}
