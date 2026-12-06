@@ -50,6 +50,7 @@ import {
   FuelLogModal,
   RoadsideModal,
   StationAmenitiesModal,
+  InstallAppModal,
   STATION_AMENITIES,
   getMaintenanceAlerts,
   speakNavAlert,
@@ -378,6 +379,14 @@ export default function Home({ user, onLogout, onUpdateUser }) {
   const [showAdminDashboard, setShowAdminDashboard] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(settings.voiceEnabled ?? true);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
+  const [isInstalledPwa, setIsInstalledPwa] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return (
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      window.navigator?.standalone === true
+    );
+  });
   const [amenityModalStation, setAmenityModalStation] = useState(null);
   const [stationAmenities, setStationAmenities] = useState(() => {
     try {
@@ -630,23 +639,39 @@ export default function Home({ user, onLogout, onUpdateUser }) {
       .catch(() => {});
   }, []);
 
-  // Capture PWA beforeinstallprompt event
+  // Capture PWA beforeinstallprompt & appinstalled events
   useEffect(() => {
     const onBeforeInstall = (e) => {
       e.preventDefault();
       setInstallPrompt(e);
     };
+    const onInstalled = () => {
+      setIsInstalledPwa(true);
+      setInstallPrompt(null);
+      setInstallModalOpen(false);
+    };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
 
   const handleInstallPwa = async () => {
-    if (!installPrompt) return;
-    try {
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-    } catch {}
-    setInstallPrompt(null);
+    if (installPrompt) {
+      try {
+        installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        if (choice?.outcome === "accepted") {
+          setIsInstalledPwa(true);
+        }
+      } catch {}
+      setInstallPrompt(null);
+      return;
+    }
+    // iOS Safari, Firefox, Samsung Internet, or browsers without beforeinstallprompt
+    setInstallModalOpen(true);
   };
 
   const toggleVoiceNav = () => {
@@ -2037,14 +2062,14 @@ export default function Home({ user, onLogout, onUpdateUser }) {
             </div>
 
             <div className="kp-driver-tools-group">
-              {installPrompt && (
+              {!isInstalledPwa && (
                 <button
                   type="button"
                   className="kp-tool-pill-btn kp-install-pwa-btn"
                   onClick={handleInstallPwa}
-                  title="Install KargaPH on your home screen"
+                  title="Install KargaPH on your iOS or Android home screen"
                 >
-                  <span>Install App</span>
+                  <span>📲 Install App</span>
                 </button>
               )}
               <button
@@ -2622,6 +2647,10 @@ export default function Home({ user, onLogout, onUpdateUser }) {
           onSave={saveStationAmenitiesAndRating}
           onClose={() => setAmenityModalStation(null)}
         />
+      )}
+
+      {installModalOpen && (
+        <InstallAppModal onClose={() => setInstallModalOpen(false)} />
       )}
 
       {hubTab && (

@@ -726,3 +726,95 @@ export function StationAmenitiesModal({
     </div>
   );
 }
+
+// 6. Universal Mobile Install App Guide Modal (iOS Safari + Android Chrome/Browsers)
+export function InstallAppModal({ onClose }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const isInApp = /FBAN|FBAV|Instagram|Messenger|Line\//i.test(ua);
+
+  return (
+    <div className="kp-profile-overlay" onClick={onClose} role="presentation">
+      <div className="kp-profile-modal kp-tool-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="kp-profile-header">
+          <div>
+            <h2 className="kp-profile-title">Install KargaPH App</h2>
+            <p className="kp-profile-subtitle">
+              Add KargaPH to your home screen for full-screen mobile app access
+            </p>
+          </div>
+          <button type="button" className="kp-profile-close" onClick={onClose} aria-label="Close">
+            <IconX size={18} />
+          </button>
+        </div>
+
+        {isInApp && (
+          <div className="kp-status-alert">
+            You are viewing inside an in-app browser (Messenger / Facebook). Tap the menu and choose{" "}
+            <strong>Open in {isIos ? "Safari" : "Chrome"}</strong> first to install.
+          </div>
+        )}
+
+        <div className="kp-profile-form">
+          {isIos ? (
+            <div className="kp-install-steps">
+              <div className="kp-install-step">
+                <span className="kp-install-num">1</span>
+                <span>
+                  Open this page in <strong>Safari</strong> and tap the <strong>Share</strong> icon{" "}
+                  (square with up arrow) at the bottom of your screen.
+                </span>
+              </div>
+              <div className="kp-install-step">
+                <span className="kp-install-num">2</span>
+                <span>
+                  Scroll down and tap <strong>Add to Home Screen</strong>.
+                </span>
+              </div>
+              <div className="kp-install-step">
+                <span className="kp-install-num">3</span>
+                <span>
+                  Tap <strong>Add</strong> in the top right — the <strong>KargaPH</strong> app icon will appear on your iPhone!
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="kp-install-steps">
+              <div className="kp-install-step">
+                <span className="kp-install-num">1</span>
+                <span>
+                  Tap the browser menu (<strong>⋮</strong> three dots at the top right of Chrome or Edge).
+                </span>
+              </div>
+              <div className="kp-install-step">
+                <span className="kp-install-num">2</span>
+                <span>
+                  Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                </span>
+              </div>
+              <div className="kp-install-step">
+                <span className="kp-install-num">3</span>
+                <span>
+                  Tap <strong>Install</strong> — the <strong>KargaPH</strong> icon will appear on your home screen &amp; app drawer!
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="kp-profile-actions">
+            <span className="kp-profile-hint">Works offline &amp; launches full-screen like a native app.</span>
+            <button type="button" className="kp-profile-btn-save" onClick={onClose}>
+              Got it
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
