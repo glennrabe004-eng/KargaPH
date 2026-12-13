@@ -50,6 +50,7 @@ import { sendGoogleLoginEmail, sendSupportEmail, sendAdminTicketReply } from "./
 dotenv.config({ override: true });
 
 export const app = express();
+app.set("trust proxy", 1);
 
 const SESSION_COOKIE_NAME = "kargaph_session";
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -215,28 +216,33 @@ app.get("/api/config", (req, res) => {
 
 // Current authenticated user
 app.get("/api/auth/me", (req, res) => {
-    const sessionId = req.cookies[SESSION_COOKIE_NAME];
-    if (!sessionId) {
+    try {
+        const sessionId = req.cookies[SESSION_COOKIE_NAME];
+        if (!sessionId) {
+            return res.json({ ok: false, user: null });
+        }
+
+        const session = findSession(sessionId);
+        if (!session) {
+            clearSessionCookie(res);
+            return res.json({ ok: false, user: null });
+        }
+
+        return res.json({
+            ok: true,
+            user: {
+                id: session.id,
+                name: session.name,
+                email: session.email,
+                picture: session.picture,
+                role: session.role,
+                provider: session.provider,
+            },
+        });
+    } catch (err) {
+        console.error("[KargaPH] /api/auth/me error:", err?.message || err);
         return res.json({ ok: false, user: null });
     }
-
-    const session = findSession(sessionId);
-    if (!session) {
-        clearSessionCookie(res);
-        return res.json({ ok: false, user: null });
-    }
-
-    res.json({
-        ok: true,
-        user: {
-            id: session.id,
-            name: session.name,
-            email: session.email,
-            picture: session.picture,
-            role: session.role,
-            provider: session.provider,
-        },
-    });
 });
 
 // Google Sign-In endpoint with backend ID token verification
@@ -454,12 +460,26 @@ app.post("/api/support", rateLimit(10, 10 * 60 * 1000), async (req, res) => {
 
 // Public PH Fuel Advisory & Site Announcement endpoints
 app.get("/api/advisory", (_req, res) => {
-    return res.json({ ok: true, advisory: getFuelAdvisory(), announcement: getSiteAnnouncement() });
+    try {
+        return res.json({ ok: true, advisory: getFuelAdvisory(), announcement: getSiteAnnouncement() });
+    } catch (err) {
+        console.error("[KargaPH] /api/advisory error:", err?.message || err);
+        return res.json({
+            ok: true,
+            advisory: { gasolineDelta: "+₱0.80/L", dieselDelta: "-₱0.40/L", keroseneDelta: "-₱0.20/L", note: "" },
+            announcement: { enabled: false, level: "info", title: "", message: "" },
+        });
+    }
 });
 
 // Public Admin-Verified Custom Gas Stations endpoint
 app.get("/api/custom-stations", (_req, res) => {
-    return res.json({ ok: true, stations: getCustomStations() });
+    try {
+        return res.json({ ok: true, stations: getCustomStations() });
+    } catch (err) {
+        console.error("[KargaPH] /api/custom-stations error:", err?.message || err);
+        return res.json({ ok: true, stations: [] });
+    }
 });
 
 // Lightweight Live Presence & Usage Telemetry Ping
@@ -501,30 +521,43 @@ app.post("/api/telemetry/ping", rateLimit(120, 10 * 60 * 1000), (req, res) => {
 // =========================================================================
 
 app.get("/api/admin/overview", requireAuth, requireAdmin, (_req, res) => {
-    const hasEmailConfigured = Boolean(
-        (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) ||
-        (process.env.SMTP_USER && process.env.SMTP_PASS) ||
-        process.env.RESEND_API_KEY
-    );
-    const hasGoogleOAuth = isValidGoogleClientId(process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || "");
-    return res.json({
-        ok: true,
-        stats: getAdminStats(),
-        users: getAllUsers(),
-        tickets: getAllSupportTickets(),
-        advisory: getFuelAdvisory(),
-        announcement: getSiteAnnouncement(),
-        auditLogs: getAdminAuditLogs(30),
-        customStations: getCustomStations(),
-        liveAnalytics: getLiveAnalytics(),
-        systemHealth: {
-            database: "SQLite Online",
-            emailAlerts: hasEmailConfigured ? "Gmail SMTP Active" : "Not Configured",
-            googleOAuth: hasGoogleOAuth ? "Configured" : "Fallback Mode",
-            uptimeSeconds: Math.round(process.uptime()),
-            nodeVersion: process.version,
-        },
-    });
+    try {
+        const hasEmailConfigured = Boolean(
+            process.env.BREVO_API_KEY ||
+            (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) ||
+            (process.env.SMTP_USER && process.env.SMTP_PASS) ||
+            process.env.RESEND_API_KEY
+        );
+        const hasGoogleOAuth = isValidGoogleClientId(process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || "");
+        return res.json({
+            ok: true,
+            stats: getAdminStats(),
+            users: getAllUsers(),
+            tickets: getAllSupportTickets(),
+            advisory: getFuelAdvisory(),
+            announcement: getSiteAnnouncement(),
+            auditLogs: getAdminAuditLogs(30),
+            customStations: getCustomStations(),
+            liveAnalytics: getLiveAnalytics(),
+            systemHealth: {
+                database: "SQLite Online",
+                emailAlerts: process.env.BREVO_API_KEY
+                    ? "Brevo Active"
+                    : hasEmailConfigured
+                    ? "Email Active"
+                    : "Not Configured",
+                googleOAuth: hasGoogleOAuth ? "Configured" : "Fallback Mode",
+                uptimeSeconds: Math.round(process.uptime()),
+                nodeVersion: process.version,
+            },
+        });
+    } catch (err) {
+        console.error("[KargaPH] /api/admin/overview error:", err?.message || err);
+        return res.status(200).json({
+            ok: false,
+            error: "Temporary database error loading admin overview.",
+        });
+    }
 });
 
 app.patch("/api/admin/tickets/:id", requireAuth, requireAdmin, (req, res) => {
@@ -1080,24 +1113,34 @@ app.post("/api/auth/logout", (req, res) => {
 
 // Protected: Get favorites
 app.get("/api/favorites", requireAuth, (req, res) => {
-    const stmt = db.prepare("SELECT station_id FROM favorites WHERE user_id = ?");
-    const rows = stmt.all(req.user.id) || [];
-    res.json({ ok: true, favorites: rows.map((r) => r.station_id) });
+    try {
+        const stmt = db.prepare("SELECT station_id FROM favorites WHERE user_id = ?");
+        const rows = stmt.all(req.user.id) || [];
+        return res.json({ ok: true, favorites: rows.map((r) => r.station_id) });
+    } catch (err) {
+        console.error("[KargaPH] /api/favorites error:", err?.message || err);
+        return res.json({ ok: true, favorites: [] });
+    }
 });
 
 // Protected: Toggle favorite
 app.post("/api/favorites/:id", requireAuth, (req, res) => {
-    const stationId = parseInt(req.params.id, 10);
-    if (!stationId) return res.status(400).json({ ok: false });
+    try {
+        const stationId = parseInt(req.params.id, 10);
+        if (!stationId) return res.status(400).json({ ok: false });
 
-    const existing = db.prepare("SELECT * FROM favorites WHERE user_id = ? AND station_id = ?").get(req.user.id, stationId);
-    if (existing) {
-        db.prepare("DELETE FROM favorites WHERE user_id = ? AND station_id = ?").run(req.user.id, stationId);
-        res.json({ ok: true, isFavorite: false });
-    } else {
-        const now = new Date().toISOString();
-        db.prepare("INSERT INTO favorites (user_id, station_id, created_at) VALUES (?, ?, ?)").run(req.user.id, stationId, now);
-        res.json({ ok: true, isFavorite: true });
+        const existing = db.prepare("SELECT * FROM favorites WHERE user_id = ? AND station_id = ?").get(req.user.id, stationId);
+        if (existing) {
+            db.prepare("DELETE FROM favorites WHERE user_id = ? AND station_id = ?").run(req.user.id, stationId);
+            return res.json({ ok: true, isFavorite: false });
+        } else {
+            const now = new Date().toISOString();
+            db.prepare("INSERT INTO favorites (user_id, station_id, created_at) VALUES (?, ?, ?)").run(req.user.id, stationId, now);
+            return res.json({ ok: true, isFavorite: true });
+        }
+    } catch (err) {
+        console.error("[KargaPH] POST /api/favorites error:", err?.message || err);
+        return res.status(200).json({ ok: false, error: "Could not save favorite." });
     }
 });
 

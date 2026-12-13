@@ -15,9 +15,11 @@ if (!fs.existsSync(dataDir)) {
 const dbPath = path.join(dataDir, "kargaph.db");
 export const db = new DatabaseSync(dbPath);
 
-// Enable foreign keys and WAL mode for reliability
+// Enable foreign keys, WAL mode, and busy timeout to prevent SQLITE_BUSY 500 errors under concurrent requests
 db.exec(`
   PRAGMA foreign_keys = ON;
+  PRAGMA journal_mode = WAL;
+  PRAGMA busy_timeout = 5000;
 
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,

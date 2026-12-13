@@ -16,7 +16,23 @@ app.use(express.static(distPath));
 app.use((req, res, next) => {
     if (req.method !== "GET" || req.path.startsWith("/api/")) return next();
     res.sendFile(path.join(distPath, "index.html"), (err) => {
-        if (err) next();
+        if (err) next(err);
+    });
+});
+
+// Global Express error handler — prevents unhandled exceptions from showing raw HTTP 500 crashes
+app.use((err, req, res, _next) => {
+    console.error("[KargaPH Server Error]", req.method, req.path, err?.message || err);
+    if (req.path.startsWith("/api/")) {
+        return res.status(err?.status || 500).json({
+            ok: false,
+            error: "Temporary server error. Please try again.",
+        });
+    }
+    res.sendFile(path.join(distPath, "index.html"), (sendErr) => {
+        if (sendErr) {
+            res.status(500).send("KargaPH is restarting. Please refresh in a moment.");
+        }
     });
 });
 
