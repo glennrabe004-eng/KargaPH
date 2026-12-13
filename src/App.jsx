@@ -1,7 +1,40 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Component } from "react";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import Auth from "./Auth.jsx";
 import Home from "./Home.jsx";
+
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err) {
+    console.error("[KargaPH UI Error]", err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#0B1220", color: "#fff", padding: 24, textAlign: "center" }}>
+          <div style={{ maxWidth: 400, background: "#121F2D", border: "1px solid #243447", borderRadius: 14, padding: 24 }}>
+            <h2 style={{ margin: "0 0 8px", color: "#FD9911" }}>KargaPH</h2>
+            <p style={{ margin: "0 0 16px", color: "#8E9CAE", fontSize: 14 }}>Something went wrong loading this view.</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{ padding: "10px 18px", borderRadius: 10, border: "none", background: "#FD9911", color: "#0B1220", fontWeight: 700, cursor: "pointer" }}
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -128,14 +161,18 @@ export default function App() {
     />
   );
 
-  return isGoogleConfigured ? (
-    <GoogleOAuthProvider
-      clientId={rawClientId.trim()}
-      onScriptLoadError={() => setGoogleScriptError(true)}
-    >
-      {content}
-    </GoogleOAuthProvider>
-  ) : (
-    content
+  return (
+    <AppErrorBoundary>
+      {isGoogleConfigured ? (
+        <GoogleOAuthProvider
+          clientId={rawClientId.trim()}
+          onScriptLoadError={() => setGoogleScriptError(true)}
+        >
+          {content}
+        </GoogleOAuthProvider>
+      ) : (
+        content
+      )}
+    </AppErrorBoundary>
   );
 }
