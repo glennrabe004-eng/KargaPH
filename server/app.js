@@ -764,14 +764,133 @@ app.post("/api/auth/change-password", requireAuth, rateLimit(10, 15 * 60 * 1000)
     }
 });
 
-// Local Password Registration
-app.post("/api/auth/register", (req, res) => {
-    try {
-        const { name, password, email } = req.body || {};
+// =========================================================================
+// Anti-Spam, Dummy Account Detection & Brute-Force Protection
+// =========================================================================
 
-        if (!name || !name.trim()) {
-            return res.status(400).json({ ok: false, error: "Please enter your name." });
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+    "mailinator.com", "yopmail.com", "tempmail.com", "temp-mail.org", "10minutemail.com",
+    "guerrillamail.com", "guerrillamailblock.com", "sharklasers.com", "trashmail.com",
+    "dispostable.com", "getnada.com", "maildrop.cc", "fakeinbox.com", "throwawaymail.com",
+    "mintemail.com", "mohmal.com", "mailnesia.com", "mytemp.email", "emailondeck.com",
+    "burner.kiwi", "example.com", "test.com", "dummy.com", "fake.com",
+]);
+
+const DUMMY_NAME_WORDS = new Set([
+    "test", "testing", "tester", "dummy", "fake", "spam", "bot", "admin", "administrator",
+    "root", "guest", "user", "sample", "demo", "qwerty", "asdf", "asdfgh", "zxcv", "zxcvbn",
+    "abcdef", "abcde", "null", "undefined", "none", "anonymous", "unknown", "hack", "hacker",
+]);
+
+function detectDummyAccount({ name, email }) {
+    const cleanName = String(name || "").trim();
+    if (cleanName.length < 3 || cleanName.length > 40) {
+        return "Please enter your real name (3–40 characters).";
+    }
+    if (!/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ\s.'-]{1,38}[A-Za-zÀ-ÖØ-öø-ÿ.]$/.test(cleanName)) {
+        return "Name must use real letters only (no random numbers or symbols).";
+    }
+    const lettersOnly = cleanName.toLowerCase().replace(/[^a-z]/g, "");
+    if (lettersOnly.length < 3) {
+        return "Please enter a valid full name.";
+    }
+    if (/(.)\1\1/.test(lettersOnly)) {
+        return "Suspicious or dummy name detected. Please use your real name.";
+    }
+    if (lettersOnly.length >= 4 && !/[aeiou]/.test(lettersOnly)) {
+        return "Invalid gibberish name detected. Please use your real name.";
+    }
+    const tokens = cleanName.toLowerCase().split(/\s+/);
+    if (tokens.some((t) => DUMMY_NAME_WORDS.has(t)) || DUMMY_NAME_WORDS.has(lettersOnly)) {
+        return "Dummy or reserved names are not allowed. Please enter your real name.";
+    }
+    if (/(qwerty|asdf|zxcv|1234|abcd)/i.test(lettersOnly)) {
+        return "Keyboard-mash / dummy name detected. Please use your real name.";
+    }
+
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!cleanEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(cleanEmail)) {
+        return "Please enter a valid email address.";
+    }
+    const [localPart, domain] = cleanEmail.split("@");
+    if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
+        return "Temporary or disposable email addresses are blocked. Please use a real email (e.g. Gmail).";
+    }
+    if (localPart.length < 3 || /^(test|dummy|fake|spam|asdf|qwer|1234|temp)/i.test(localPart)) {
+        return "Suspicious dummy email detected. Please use your real email address.";
+    }
+    return null;
+}
+
+// Per-account failed login lockout tracker (5 failed attempts -> 5-minute lockout)
+const failedLoginTracker = new Map();
+function checkLoginLockout(key) {
+    const rec = failedLoginTracker.get(key);
+    if (!rec) return null;
+    if (rec.lockedUntil && Date.now() < rec.lockedUntil) {
+        const minsLeft = Math.ceil((rec.lockedUntil - Date.now()) / 60000);
+        return `Too many failed login attempts. Try again in ${minsLeft} minute${minsLeft === 1 ? "" : "s"}.`;
+    }
+    if (rec.lockedUntil && Date.now() >= rec.lockedUntil) {
+        failedLoginTracker.delete(key);
+    }
+    return null;
+}
+
+function recordFailedLogin(key) {
+    const rec = failedLoginTracker.get(key) || { count: 0, lockedUntil: 0 };
+    rec.count += 1;
+    if (rec.count >= 5) {
+        rec.lockedUntil = Date.now() + 5 * 60 * 1000;
+        try {
+            logAdminAction({
+                id: crypto.randomUUID(),
+                adminName: "Security Guard",
+                action: "Brute-Force Locked",
+                details: `Locked login for "${key}" after 5 failed attempts`,
+            });
+        } catch {}
+    }
+    failedLoginTracker.set(key, rec);
+}
+
+// Local Password Registration (strict anti-spam & dummy account protection: max 3 per IP per hour)
+app.post("/api/auth/register", rateLimit(3, 60 * 60 * 1000), (req, res) => {
+    try {
+        const { name, password, email, website, formElapsedMs } = req.body || {};
+
+        // 1. Honeypot bot trap
+        if (website && String(website).trim() !== "") {
+            try {
+                logAdminAction({
+                    id: crypto.randomUUID(),
+                    adminName: "Security Guard",
+                    action: "Spam Bot Blocked",
+                    details: `Honeypot triggered from ${req.ip}`,
+                });
+            } catch {}
+            return res.status(400).json({ ok: false, error: "Automated spam registration blocked." });
         }
+
+        // 2. Bot speed check (< 2 seconds after form load)
+        if (typeof formElapsedMs === "number" && formElapsedMs < 2000) {
+            return res.status(400).json({ ok: false, error: "Form submitted too quickly. Please try again." });
+        }
+
+        // 3. Dummy / fake name & disposable email detection
+        const dummyErr = detectDummyAccount({ name, email });
+        if (dummyErr) {
+            try {
+                logAdminAction({
+                    id: crypto.randomUUID(),
+                    adminName: "Security Guard",
+                    action: "Dummy Account Blocked",
+                    details: `Blocked signup "${String(name || "").slice(0, 30)}" (${String(email || "").slice(0, 40)})`,
+                });
+            } catch {}
+            return res.status(400).json({ ok: false, error: dummyErr });
+        }
+
         if (!password) {
             return res.status(400).json({ ok: false, error: "Please enter your password." });
         }
@@ -791,11 +910,10 @@ app.post("/api/auth/register", (req, res) => {
         }
 
         // Check if email taken
-        if (email) {
-            const existingEmail = findUserByEmail(email.trim());
-            if (existingEmail) {
-                return res.status(400).json({ ok: false, error: "That email is already registered." });
-            }
+        const cleanEmail = email.trim().toLowerCase();
+        const existingEmail = findUserByEmail(cleanEmail);
+        if (existingEmail) {
+            return res.status(400).json({ ok: false, error: "That email is already registered." });
         }
 
         const { salt, hash } = hashPassword(password);
@@ -803,7 +921,7 @@ app.post("/api/auth/register", (req, res) => {
         const user = createLocalUser({
             id: newId,
             name: name.trim(),
-            email: email ? email.trim() : null,
+            email: cleanEmail,
             password_hash: hash,
             password_salt: salt,
         });
@@ -835,25 +953,39 @@ app.post("/api/auth/register", (req, res) => {
     }
 });
 
-// Local Password Login
-app.post("/api/auth/login", (req, res) => {
+// Local Password Login (rate-limited: 8 attempts / 15 min + 5-strike account lockout)
+app.post("/api/auth/login", rateLimit(8, 15 * 60 * 1000), (req, res) => {
     try {
-        const { name, password } = req.body || {};
+        const { name, password, website } = req.body || {};
+
+        if (website && String(website).trim() !== "") {
+            return res.status(400).json({ ok: false, error: "Automated request blocked." });
+        }
 
         if (!name || !password) {
-            return res.status(400).json({ ok: false, error: "Please enter your name and password." });
+            return res.status(400).json({ ok: false, error: "Please enter your name or email and password." });
+        }
+
+        const lockKey = `${req.ip}:${name.trim().toLowerCase()}`;
+        const lockErr = checkLoginLockout(lockKey);
+        if (lockErr) {
+            return res.status(429).json({ ok: false, error: lockErr });
         }
 
         // Search by name or email
         const user = findUserByName(name.trim()) || findUserByEmail(name.trim());
         if (!user || user.provider !== "local") {
-            return res.status(401).json({ ok: false, error: "Wrong name or password." });
+            recordFailedLogin(lockKey);
+            return res.status(401).json({ ok: false, error: "Wrong name/email or password." });
         }
 
         const isValid = verifyPassword(password, user.password_salt, user.password_hash);
         if (!isValid) {
-            return res.status(401).json({ ok: false, error: "Wrong name or password." });
+            recordFailedLogin(lockKey);
+            return res.status(401).json({ ok: false, error: "Wrong name/email or password." });
         }
+
+        failedLoginTracker.delete(lockKey);
 
         // Rotate session identifier on login
         cleanExpiredSessions();

@@ -269,7 +269,16 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
   };
 
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const [websiteHp, setWebsiteHp] = useState(""); // Invisible honeypot trap for spam bots
+  const [challenge, setChallenge] = useState(() => {
+    const a = Math.floor(Math.random() * 6) + 2;
+    const b = Math.floor(Math.random() * 6) + 2;
+    return { a, b, answer: String(a + b) };
+  });
+  const [challengeInput, setChallengeInput] = useState("");
+  const formLoadedAtRef = useRef(Date.now());
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
@@ -390,16 +399,72 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
     }, 450);
   };
 
-  // Form submission: Real backend registration or login with seamless local fallback
+  const refreshChallenge = () => {
+    const a = Math.floor(Math.random() * 6) + 2;
+    const b = Math.floor(Math.random() * 6) + 2;
+    setChallenge({ a, b, answer: String(a + b) });
+    setChallengeInput("");
+  };
+
+  // Client-side dummy account & disposable email pre-check (mirrored on server)
+  const validateSignupFields = (rawName, rawEmail) => {
+    const cleanName = rawName.trim();
+    if (cleanName.length < 3 || cleanName.length > 40) {
+      return "Please enter your real name (3–40 characters).";
+    }
+    if (!/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ\s.'-]{1,38}[A-Za-zÀ-ÖØ-öø-ÿ.]$/.test(cleanName)) {
+      return "Name must use real letters only (no random numbers or symbols).";
+    }
+    const letters = cleanName.toLowerCase().replace(/[^a-z]/g, "");
+    if (/(.)\1\1/.test(letters) || (letters.length >= 4 && !/[aeiou]/.test(letters))) {
+      return "Suspicious or dummy name detected. Please enter your real name.";
+    }
+    if (/^(test|testing|dummy|fake|spam|bot|admin|root|guest|user|sample|demo|qwerty|asdf|zxcv|abcde)$/i.test(letters)) {
+      return "Dummy or reserved names are not allowed. Please enter your real name.";
+    }
+    const cleanEmail = rawEmail.trim().toLowerCase();
+    if (!cleanEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(cleanEmail)) {
+      return "Please enter a valid email address.";
+    }
+    const [, domain] = cleanEmail.split("@");
+    const blockedDomains = [
+      "mailinator.com", "yopmail.com", "tempmail.com", "temp-mail.org",
+      "10minutemail.com", "guerrillamail.com", "trashmail.com", "sharklasers.com",
+      "getnada.com", "maildrop.cc", "fakeinbox.com", "example.com", "test.com", "dummy.com",
+    ];
+    if (blockedDomains.includes(domain)) {
+      return "Temporary or disposable emails are not allowed. Use a real email (e.g. Gmail).";
+    }
+    return null;
+  };
+
+  // Form submission: Strict server-verified registration or login (no dummy offline account bypass)
   const submit = async (e) => {
     e.preventDefault();
     if (loading || isSuccessSweep || transitionStage !== "idle") return;
     setErr("");
 
+    if (websiteHp.trim() !== "") {
+      setErr("Automated spam request blocked.");
+      return;
+    }
+
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setErr("Please enter your name.");
+      setErr(mode === "login" ? "Please enter your name or email." : "Please enter your full name.");
       return;
+    }
+    if (mode === "signup") {
+      const dummyErr = validateSignupFields(trimmedName, email);
+      if (dummyErr) {
+        setErr(dummyErr);
+        return;
+      }
+      if (challengeInput.trim() !== challenge.answer) {
+        setErr("Human verification answer is incorrect. Please solve the quick math check.");
+        refreshChallenge();
+        return;
+      }
     }
     if (!pw) {
       setErr("Please enter your password.");
@@ -419,7 +484,13 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ name: trimmedName, password: pw }),
+        body: JSON.stringify({
+          name: trimmedName,
+          email: mode === "signup" ? email.trim().toLowerCase() : undefined,
+          password: pw,
+          website: websiteHp,
+          formElapsedMs: Date.now() - formLoadedAtRef.current,
+        }),
       });
 
       let data = null;
@@ -430,21 +501,23 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
       }
 
       if (!res.ok || !data?.ok) {
-        // If the endpoint is not found (404, e.g. on Netlify or static host), activate local profile fallback
-        if (res.status === 404 || res.status === 405 || !data) {
-          throw new Error("Auth endpoint not deployed on host");
-        }
         setLoading(false);
-        setErr(data?.error || "Authentication failed. Please try again.");
+        setErr(data?.error || "Authentication failed. Please check your details and try again.");
+        if (mode === "signup") refreshChallenge();
         return;
       }
 
       // Success: Play 450ms amber road-sweep transition, then update app state
       try {
         localStorage.setItem("gf_current_user", JSON.stringify(data.user));
-        const localList = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
-        const updated = [data.user, ...localList.filter((u) => u.id !== data.user.id)].slice(0, 10);
-        localStorage.setItem("gf_local_users", JSON.stringify(updated));
+        const isHiddenAdmin =
+          data.user.role === "admin" ||
+          (data.user.email && data.user.email.toLowerCase() === "kargaph4@gmail.com");
+        if (!isHiddenAdmin) {
+          const localList = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
+          const updated = [data.user, ...localList.filter((u) => u.id !== data.user.id)].slice(0, 10);
+          localStorage.setItem("gf_local_users", JSON.stringify(updated));
+        }
       } catch {}
 
       setLoading(false);
@@ -452,53 +525,9 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
       setTimeout(() => {
         onLogin(data.user);
       }, 450);
-    } catch (networkErr) {
-      console.warn("Auth endpoint notice, activating local profile fallback:", networkErr);
-
-      // If backend is unreachable or not hosted (e.g. Netlify static hosting),
-      // allow user to enter immediately with a local profile so they are not blocked
-      let localList = [];
-      try {
-        localList = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
-        if (!Array.isArray(localList)) localList = [];
-      } catch {}
-
-      let activeUser = null;
-      if (mode === "login") {
-        const found = localList.find(
-          (u) =>
-            u.name.toLowerCase() === trimmedName.toLowerCase() ||
-            (u.email && u.email.toLowerCase() === trimmedName.toLowerCase())
-        );
-        if (found) {
-          activeUser = found;
-        }
-      }
-
-      if (!activeUser) {
-        activeUser = {
-          id: `local-${Date.now()}`,
-          name: trimmedName,
-          email: `${trimmedName.toLowerCase().replace(/[^a-z0-9]/g, "")}@kargaph.ph`,
-          picture: null,
-          role: "user",
-          provider: "local",
-        };
-        localList = [activeUser, ...localList.filter((u) => u.name.toLowerCase() !== trimmedName.toLowerCase())].slice(0, 10);
-        try {
-          localStorage.setItem("gf_local_users", JSON.stringify(localList));
-        } catch {}
-      }
-
-      try {
-        localStorage.setItem("gf_current_user", JSON.stringify(activeUser));
-      } catch {}
-
+    } catch {
       setLoading(false);
-      setIsSuccessSweep(true);
-      setTimeout(() => {
-        onLogin(activeUser);
-      }, 450);
+      setErr("Unable to verify account with server. Please check your internet connection or use Sign in with Google.");
     }
   };
 
@@ -770,9 +799,25 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                 </div>
 
                 <form onSubmit={submit} className="card-form" noValidate>
+                  {/* Invisible Honeypot Trap for Spam Bots */}
+                  <div className="kp-hp-field" aria-hidden="true">
+                    <label htmlFor="website">Website</label>
+                    <input
+                      id="website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={websiteHp}
+                      onChange={(e) => setWebsiteHp(e.target.value)}
+                    />
+                  </div>
+
                   {/* Name Field */}
                   <div className="form-group">
-                    <label className="form-label" htmlFor="name">Name</label>
+                    <label className="form-label" htmlFor="name">
+                      {mode === "login" ? "Name or Email" : "Full Name"}
+                    </label>
                     <div className="input-box">
                       <IconUser size={19} className="input-icon" />
                       <input
@@ -780,14 +825,36 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                         id="name"
                         name="name"
                         type="text"
-                        placeholder="Enter your name"
+                        placeholder={mode === "login" ? "Enter your name or email" : "Enter your real name"}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         autoComplete="username"
+                        maxLength={40}
                         disabled={loading || isSuccessSweep || transitionStage !== "idle"}
                       />
                     </div>
                   </div>
+
+                  {/* Email Field (required in signup to prevent anonymous dummy accounts) */}
+                  {mode === "signup" && (
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="signup-email">Email Address</label>
+                      <div className="input-box">
+                        <IconUser size={19} className="input-icon" />
+                        <input
+                          id="signup-email"
+                          name="email"
+                          type="email"
+                          placeholder="e.g. juandelacruz@gmail.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          autoComplete="email"
+                          maxLength={80}
+                          disabled={loading || isSuccessSweep || transitionStage !== "idle"}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {/* Password Field */}
                   <div className="form-group">
@@ -815,20 +882,38 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                     </div>
                   </div>
 
-                  {/* Password rules in signup mode */}
+                  {/* Password rules & anti-spam human check in signup mode */}
                   {mode === "signup" && (
-                    <div className="rules-dropdown">
-                      <ul className="rules-list">
-                        {rules(pw).map(([text, ok]) => (
-                          <li key={text} className={`rule-item ${ok ? "is-valid" : ""}`}>
-                            <span className="rule-badge">
-                              {ok ? <IconCheck size={12} /> : <IconCircle size={12} />}
-                            </span>
-                            <span>{text}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <>
+                      <div className="rules-dropdown">
+                        <ul className="rules-list">
+                          {rules(pw).map(([text, ok]) => (
+                            <li key={text} className={`rule-item ${ok ? "is-valid" : ""}`}>
+                              <span className="rule-badge">
+                                {ok ? <IconCheck size={12} /> : <IconCircle size={12} />}
+                              </span>
+                              <span>{text}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="kp-human-check-box">
+                        <label htmlFor="human-check" className="kp-human-check-label">
+                          Anti-Spam Check: <strong>{challenge.a} + {challenge.b} = ?</strong>
+                        </label>
+                        <input
+                          id="human-check"
+                          type="number"
+                          inputMode="numeric"
+                          className="kp-human-check-input"
+                          placeholder="Answer"
+                          value={challengeInput}
+                          onChange={(e) => setChallengeInput(e.target.value)}
+                          disabled={loading || isSuccessSweep || transitionStage !== "idle"}
+                        />
+                      </div>
+                    </>
                   )}
 
                   {/* Error message */}

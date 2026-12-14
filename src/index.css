@@ -6306,3 +6306,53 @@ button:active:not(:disabled),
 .kp-chevron.rotated {
     transform: rotate(180deg);
 }
+
+/* Anti-Spam Honeypot & Human Verification Check on Auth Page */
+.kp-hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.kp-human-check-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(253, 153, 17, 0.08);
+    border: 1px solid rgba(253, 153, 17, 0.3);
+}
+
+.kp-human-check-label {
+    font-size: 12.5px;
+    color: var(--text);
+}
+
+.kp-human-check-label strong {
+    color: var(--accent);
+}
+
+.kp-human-check-input {
+    width: 78px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    text-align: center;
+    font-family: inherit;
+    outline: none;
+}
+
+.kp-human-check-input:focus {
+    border-color: var(--accent);
+}
