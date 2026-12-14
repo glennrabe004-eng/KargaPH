@@ -254,6 +254,8 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
     setDirection(nextDir);
     setTransitionStage("exiting");
     setErr("");
+    setOtpStep(false);
+    setOtpCode("");
 
     // Step 1: Slide & fade out (110ms)
     setTimeout(() => {
@@ -272,17 +274,20 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [websiteHp, setWebsiteHp] = useState(""); // Invisible honeypot trap for spam bots
-  const [challenge, setChallenge] = useState(() => {
-    const a = Math.floor(Math.random() * 6) + 2;
-    const b = Math.floor(Math.random() * 6) + 2;
-    return { a, b, answer: String(a + b) };
-  });
-  const [challengeInput, setChallengeInput] = useState("");
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const formLoadedAtRef = useRef(Date.now());
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
   const [isSuccessSweep, setIsSuccessSweep] = useState(false);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const t = setTimeout(() => setOtpCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [otpCooldown]);
 
   // Account linking state when Google email matches a local password account
   const [linkingState, setLinkingState] = useState(null); // { credential, email, name }
@@ -354,56 +359,20 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
     setDeletingId(null);
   };
 
-  const [loggingInUserId, setLoggingInUserId] = useState(null);
-
-  // Immediately sign into existing account and redirect straight to homepage
-  const handleSelectAccount = async (account) => {
-    if (loading || isSuccessSweep || loggingInUserId) return;
-    setLoggingInUserId(account.id);
+  // Security: Pre-fill login form for saved account (never allow passwordless bypass login)
+  const handleSelectAccount = (account) => {
+    if (loading || isSuccessSweep) return;
     setErr("");
-
-    try {
-      const res = await fetch("/api/auth/select-account", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Origin: window.location.origin,
-        },
-        credentials: "include",
-        body: JSON.stringify({ userId: account.id }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.ok && data?.user) {
-          try {
-            localStorage.setItem("gf_current_user", JSON.stringify(data.user));
-          } catch {}
-          setIsSuccessSweep(true);
-          setTimeout(() => {
-            onLogin(data.user);
-          }, 450);
-          return;
-        }
-      }
-    } catch {}
-
-    // Static host / offline fallback: sign in immediately using account object
-    try {
-      localStorage.setItem("gf_current_user", JSON.stringify(account));
-    } catch {}
-    setLoggingInUserId(null);
-    setIsSuccessSweep(true);
-    setTimeout(() => {
-      onLogin(account);
-    }, 450);
-  };
-
-  const refreshChallenge = () => {
-    const a = Math.floor(Math.random() * 6) + 2;
-    const b = Math.floor(Math.random() * 6) + 2;
-    setChallenge({ a, b, answer: String(a + b) });
-    setChallengeInput("");
+    setOtpStep(false);
+    if (account.provider === "google") {
+      setMode("login");
+      setErr(`Please click "Sign in with Google" to verify ${account.email || account.name}.`);
+      return;
+    }
+    setMode("login");
+    setName(account.email || account.name || "");
+    setPw("");
+    setErr("Please enter your password to sign in securely.");
   };
 
   // Client-side dummy account & disposable email pre-check (mirrored on server)
@@ -460,11 +429,6 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
         setErr(dummyErr);
         return;
       }
-      if (challengeInput.trim() !== challenge.answer) {
-        setErr("Human verification answer is incorrect. Please solve the quick math check.");
-        refreshChallenge();
-        return;
-      }
     }
     if (!pw) {
       setErr("Please enter your password.");
@@ -478,6 +442,46 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
 
     setLoading(true);
 
+    // Step 1 of Signup: Request real 6-digit Email OTP verification code
+    if (mode === "signup" && !otpStep) {
+      try {
+        const res = await fetch("/api/auth/request-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            name: trimmedName,
+            email: email.trim().toLowerCase(),
+            password: pw,
+            website: websiteHp,
+            formElapsedMs: Date.now() - formLoadedAtRef.current,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        setLoading(false);
+        if (!res.ok || !data?.ok) {
+          setErr(data?.error || "Could not send verification code. Please check your details.");
+          return;
+        }
+        setOtpCode("");
+        setOtpCooldown(45);
+        setOtpStep(true);
+      } catch {
+        setLoading(false);
+        setErr("Unable to reach server. Please check your internet connection or use Sign in with Google.");
+      }
+      return;
+    }
+
+    // Step 2 of Signup: Verify 6-digit Email OTP before creating account
+    if (mode === "signup" && otpStep) {
+      if (!/^\d{6}$/.test(otpCode.trim())) {
+        setLoading(false);
+        setErr("Please enter the 6-digit verification code sent to your email.");
+        return;
+      }
+    }
+
     try {
       const endpoint = mode === "signup" ? "/api/auth/register" : "/api/auth/login";
       const res = await fetch(endpoint, {
@@ -488,6 +492,7 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
           name: trimmedName,
           email: mode === "signup" ? email.trim().toLowerCase() : undefined,
           password: pw,
+          otpCode: mode === "signup" ? otpCode.trim() : undefined,
           website: websiteHp,
           formElapsedMs: Date.now() - formLoadedAtRef.current,
         }),
@@ -503,7 +508,6 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
       if (!res.ok || !data?.ok) {
         setLoading(false);
         setErr(data?.error || "Authentication failed. Please check your details and try again.");
-        if (mode === "signup") refreshChallenge();
         return;
       }
 
@@ -882,38 +886,90 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                     </div>
                   </div>
 
-                  {/* Password rules & anti-spam human check in signup mode */}
-                  {mode === "signup" && (
-                    <>
-                      <div className="rules-dropdown">
-                        <ul className="rules-list">
-                          {rules(pw).map(([text, ok]) => (
-                            <li key={text} className={`rule-item ${ok ? "is-valid" : ""}`}>
-                              <span className="rule-badge">
-                                {ok ? <IconCheck size={12} /> : <IconCircle size={12} />}
-                              </span>
-                              <span>{text}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                  {/* Password rules in signup mode (or 6-digit Email OTP verification step) */}
+                  {mode === "signup" && !otpStep && (
+                    <div className="rules-dropdown">
+                      <ul className="rules-list">
+                        {rules(pw).map(([text, ok]) => (
+                          <li key={text} className={`rule-item ${ok ? "is-valid" : ""}`}>
+                            <span className="rule-badge">
+                              {ok ? <IconCheck size={12} /> : <IconCircle size={12} />}
+                            </span>
+                            <span>{text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-                      <div className="kp-human-check-box">
-                        <label htmlFor="human-check" className="kp-human-check-label">
-                          Anti-Spam Check: <strong>{challenge.a} + {challenge.b} = ?</strong>
-                        </label>
-                        <input
-                          id="human-check"
-                          type="number"
-                          inputMode="numeric"
-                          className="kp-human-check-input"
-                          placeholder="Answer"
-                          value={challengeInput}
-                          onChange={(e) => setChallengeInput(e.target.value)}
-                          disabled={loading || isSuccessSweep || transitionStage !== "idle"}
-                        />
+                  {mode === "signup" && otpStep && (
+                    <div className="kp-otp-panel">
+                      <div className="kp-otp-title">Email Verification Required</div>
+                      <p className="kp-otp-desc">
+                        Enter the 6-digit security code sent to <strong>{email.trim().toLowerCase()}</strong>.
+                      </p>
+                      <input
+                        id="signup-otp"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        autoComplete="one-time-code"
+                        className="kp-otp-input"
+                        placeholder="000000"
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        disabled={loading || isSuccessSweep}
+                        autoFocus
+                      />
+                      <div className="kp-otp-actions">
+                        <button
+                          type="button"
+                          className="kp-otp-link-btn"
+                          disabled={loading || otpCooldown > 0}
+                          onClick={async () => {
+                            setErr("");
+                            setLoading(true);
+                            try {
+                              const res = await fetch("/api/auth/request-otp", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                credentials: "include",
+                                body: JSON.stringify({
+                                  name: name.trim(),
+                                  email: email.trim().toLowerCase(),
+                                  password: pw,
+                                  website: websiteHp,
+                                  formElapsedMs: Date.now() - formLoadedAtRef.current,
+                                }),
+                              });
+                              const data = await res.json().catch(() => null);
+                              if (!res.ok || !data?.ok) {
+                                setErr(data?.error || "Could not resend code.");
+                              } else {
+                                setOtpCooldown(45);
+                              }
+                            } catch {
+                              setErr("Failed to resend verification code.");
+                            }
+                            setLoading(false);
+                          }}
+                        >
+                          {otpCooldown > 0 ? `Resend code (${otpCooldown}s)` : "Resend code"}
+                        </button>
+                        <button
+                          type="button"
+                          className="kp-otp-link-btn"
+                          disabled={loading}
+                          onClick={() => {
+                            setOtpStep(false);
+                            setOtpCode("");
+                            setErr("");
+                          }}
+                        >
+                          Edit email
+                        </button>
                       </div>
-                    </>
+                    </div>
                   )}
 
                   {/* Error message */}
@@ -940,7 +996,11 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                     ) : (
                       <>
                         <span className="submit-label">
-                          {mode === "login" ? "Sign in" : "Create account"}
+                          {mode === "login"
+                            ? "Sign in"
+                            : otpStep
+                            ? "Verify & Create account"
+                            : "Continue with Email"}
                         </span>
                         <IconArrowRight size={19} className="submit-arrow" />
                       </>
@@ -1013,7 +1073,7 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                                 <div
                                   className="account-left"
                                   onClick={() => handleSelectAccount(acc)}
-                                  title={`Click to immediately sign in as ${acc.name}`}
+                                  title={`Select ${acc.name} to sign in`}
                                 >
                                   {acc.picture ? (
                                     <img src={acc.picture} alt={acc.name} referrerPolicy="no-referrer" className="account-avatar-img" />
@@ -1026,11 +1086,6 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                                       <span className={`account-provider-tag ${acc.provider}`}>
                                         {acc.provider === "google" ? "GOOGLE" : "PASSWORD"}
                                       </span>
-                                      {loggingInUserId === acc.id && (
-                                        <span style={{ fontSize: "11px", color: "var(--amber)", fontWeight: "700", marginLeft: "4px" }}>
-                                          Papasok na...
-                                        </span>
-                                      )}
                                     </div>
                                     {acc.email && <span className="account-email">{acc.email}</span>}
                                   </div>

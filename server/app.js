@@ -2,6 +2,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import crypto from "node:crypto";
+import dns from "node:dns/promises";
 import dotenv from "dotenv";
 import {
     findUserByGoogleSub,
@@ -45,7 +46,7 @@ import {
     verifyGoogleToken,
     isValidGoogleClientId,
 } from "./auth.js";
-import { sendGoogleLoginEmail, sendSupportEmail, sendAdminTicketReply } from "./mailer.js";
+import { sendGoogleLoginEmail, sendSupportEmail, sendAdminTicketReply, sendSignupOtpEmail } from "./mailer.js";
 
 dotenv.config({ override: true });
 
@@ -124,13 +125,9 @@ app.use(
     })
 );
 
-// CSRF mitigation: verify Origin header on state-changing requests in production
+// CSRF mitigation: verify Origin header on all state-changing requests in production (including /api/auth/*)
 app.use((req, res, next) => {
     const isProd = process.env.NODE_ENV === "production";
-    // Exclude auth endpoints from CSRF origin checks
-    if (req.path.startsWith("/api/auth/")) {
-        return next();
-    }
     if (isProd && ["POST", "PUT", "DELETE", "PATCH"].includes(req.method)) {
         const origin = req.headers.origin;
         if (origin && !isAllowedOrigin(origin, req.headers.host)) {
@@ -276,7 +273,7 @@ app.post("/api/auth/google", async (req, res) => {
                     console.error("Google access token verification error:", e);
                 }
             }
-            if (!googleIdentity && googleUser?.sub) {
+            if (!googleIdentity && process.env.NODE_ENV !== "production" && googleUser?.sub) {
                 googleIdentity = {
                     sub: googleUser.sub,
                     email: googleUser.email,
@@ -288,8 +285,8 @@ app.post("/api/auth/google", async (req, res) => {
             if (!googleIdentity) {
                 return res.status(401).json({ ok: false, error: "Failed to verify Google account credentials." });
             }
-        } else if (isDemo) {
-            // Local development test mode when Google Client ID has not yet been assigned
+        } else if (isDemo && process.env.NODE_ENV !== "production") {
+            // Local development test mode only (strictly disabled in production)
             googleIdentity = {
                 sub: demoUser?.sub || `demo_${Date.now()}`,
                 email: demoUser?.email || "driver@kargaph.ph",
@@ -298,7 +295,7 @@ app.post("/api/auth/google", async (req, res) => {
                 email_verified: true,
             };
         } else {
-            return res.status(400).json({ ok: false, error: "Missing Google authentication credential." });
+            return res.status(401).json({ ok: false, error: "Verified Google authentication credential is required." });
         }
 
         const { sub, email, name, picture, email_verified } = googleIdentity;
@@ -854,22 +851,67 @@ function recordFailedLogin(key) {
     failedLoginTracker.set(key, rec);
 }
 
-// Local Password Registration (strict anti-spam & dummy account protection: max 3 per IP per hour)
-app.post("/api/auth/register", rateLimit(3, 60 * 60 * 1000), (req, res) => {
+const COMMON_WEAK_PASSWORDS = new Set([
+    "password1!", "password123!", "admin123!", "qwerty123!", "welcome1!",
+    "12345678!", "kargaph1!", "iloveyou1!", "letmein1!", "driver123!",
+]);
+
+function checkStrongPassword(password, name, email) {
+    if (!password || password.length < 8 || !/[A-Z]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+        return "Password must be at least 8 characters with 1 capital letter and 1 special character.";
+    }
+    const lowerPw = password.toLowerCase();
+    if (COMMON_WEAK_PASSWORDS.has(lowerPw)) {
+        return "That password is too common. Please choose a stronger, unique password.";
+    }
+    const nameToken = String(name || "").trim().toLowerCase().split(/\s+/)[0];
+    if (nameToken && nameToken.length >= 4 && lowerPw.includes(nameToken)) {
+        return "For your security, your password should not contain your name.";
+    }
+    const emailLocal = String(email || "").trim().toLowerCase().split("@")[0];
+    if (emailLocal && emailLocal.length >= 4 && lowerPw.includes(emailLocal)) {
+        return "For your security, your password should not contain your email address.";
+    }
+    return null;
+}
+
+async function hasValidEmailDomain(domain) {
+    try {
+        const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("dns_timeout")), 2500));
+        const mxRecords = await Promise.race([dns.resolveMx(domain), timeout]);
+        return Array.isArray(mxRecords) && mxRecords.length > 0;
+    } catch (err) {
+        // Reject confirmed non-existent domains; allow if DNS temporarily timed out
+        if (err?.code === "ENOTFOUND" || err?.code === "ENODATA" || err?.code === "ESERVFAIL") {
+            return false;
+        }
+        return true;
+    }
+}
+
+// Cryptographic 6-digit Email OTP store (hashed with random salt, 10-min expiry, max 5 tries)
+const pendingSignupOtps = new Map(); // email -> { hash, salt, expiresAt, attempts, lastSentAt }
+
+function hashOtpCode(code, salt) {
+    return crypto.createHash("sha256").update(`${salt}:${code}`).digest("hex");
+}
+
+// Step 1 of Signup: Validate fields, verify real email domain (DNS MX), and send 6-digit Email OTP
+app.post("/api/auth/request-otp", rateLimit(5, 15 * 60 * 1000), async (req, res) => {
     try {
         const { name, password, email, website, formElapsedMs } = req.body || {};
 
-        // 1. Honeypot bot trap
+        // 1. Invisible honeypot bot trap
         if (website && String(website).trim() !== "") {
             try {
                 logAdminAction({
                     id: crypto.randomUUID(),
                     adminName: "Security Guard",
                     action: "Spam Bot Blocked",
-                    details: `Honeypot triggered from ${req.ip}`,
+                    details: `Honeypot triggered on OTP request from ${req.ip}`,
                 });
             } catch {}
-            return res.status(400).json({ ok: false, error: "Automated spam registration blocked." });
+            return res.status(400).json({ ok: false, error: "Automated request blocked." });
         }
 
         // 2. Bot speed check (< 2 seconds after form load)
@@ -891,28 +933,146 @@ app.post("/api/auth/register", rateLimit(3, 60 * 60 * 1000), (req, res) => {
             return res.status(400).json({ ok: false, error: dummyErr });
         }
 
-        if (!password) {
-            return res.status(400).json({ ok: false, error: "Please enter your password." });
+        // 4. Strong password policy
+        const pwErr = checkStrongPassword(password, name, email);
+        if (pwErr) {
+            return res.status(400).json({ ok: false, error: pwErr });
         }
 
-        // Password rules: 8+ chars, 1 capital letter, 1 special character
-        if (password.length < 8 || !/[A-Z]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+        // 5. Duplicate check
+        const cleanEmail = email.trim().toLowerCase();
+        if (findUserByName(name.trim())) {
+            return res.status(400).json({ ok: false, error: "That name is already taken." });
+        }
+        if (findUserByEmail(cleanEmail)) {
+            return res.status(400).json({ ok: false, error: "That email is already registered." });
+        }
+
+        // 6. Verify email domain actually receives mail (DNS MX check)
+        const domain = cleanEmail.split("@")[1];
+        const mxValid = await hasValidEmailDomain(domain);
+        if (!mxValid) {
             return res.status(400).json({
                 ok: false,
-                error: "Password must be at least 8 characters with 1 capital letter and 1 special character.",
+                error: "That email domain cannot receive mail. Please enter a real email address (e.g. Gmail).",
             });
         }
 
-        // Check if username taken
-        const existingName = findUserByName(name.trim());
-        if (existingName) {
-            return res.status(400).json({ ok: false, error: "That name is already taken." });
+        // 7. Resend cooldown (45 seconds)
+        const existingOtp = pendingSignupOtps.get(cleanEmail);
+        if (existingOtp && Date.now() - existingOtp.lastSentAt < 45 * 1000) {
+            const waitSec = Math.ceil((45 * 1000 - (Date.now() - existingOtp.lastSentAt)) / 1000);
+            return res.status(429).json({
+                ok: false,
+                error: `Please wait ${waitSec}s before requesting a new verification code.`,
+            });
         }
 
-        // Check if email taken
+        const code = String(crypto.randomInt(100000, 1000000));
+        const salt = crypto.randomBytes(16).toString("hex");
+        const mailResult = await sendSignupOtpEmail({ email: cleanEmail, name: name.trim(), code });
+
+        if (!mailResult?.sent) {
+            return res.status(503).json({
+                ok: false,
+                error: "Could not send verification email right now. Please try Sign in with Google or try again shortly.",
+            });
+        }
+
+        pendingSignupOtps.set(cleanEmail, {
+            hash: hashOtpCode(code, salt),
+            salt,
+            expiresAt: Date.now() + 10 * 60 * 1000,
+            attempts: 0,
+            lastSentAt: Date.now(),
+        });
+
+        return res.json({
+            ok: true,
+            email: cleanEmail,
+            expiresInSeconds: 600,
+        });
+    } catch (err) {
+        console.error("OTP Request error:", err);
+        return res.status(500).json({ ok: false, error: "Failed to send verification code. Please try again." });
+    }
+});
+
+// Step 2 of Signup: Verify 6-digit Email OTP & create account (max 3 per IP per hour)
+app.post("/api/auth/register", rateLimit(3, 60 * 60 * 1000), (req, res) => {
+    try {
+        const { name, password, email, otpCode, website } = req.body || {};
+
+        // 1. Honeypot bot trap
+        if (website && String(website).trim() !== "") {
+            try {
+                logAdminAction({
+                    id: crypto.randomUUID(),
+                    adminName: "Security Guard",
+                    action: "Spam Bot Blocked",
+                    details: `Honeypot triggered from ${req.ip}`,
+                });
+            } catch {}
+            return res.status(400).json({ ok: false, error: "Automated spam registration blocked." });
+        }
+
+        // 2. Dummy / fake name & disposable email detection
+        const dummyErr = detectDummyAccount({ name, email });
+        if (dummyErr) {
+            return res.status(400).json({ ok: false, error: dummyErr });
+        }
+
+        // 3. Strong password policy
+        const pwErr = checkStrongPassword(password, name, email);
+        if (pwErr) {
+            return res.status(400).json({ ok: false, error: pwErr });
+        }
+
+        // 4. Cryptographic Email OTP verification
         const cleanEmail = email.trim().toLowerCase();
-        const existingEmail = findUserByEmail(cleanEmail);
-        if (existingEmail) {
+        const cleanOtp = String(otpCode || "").trim();
+        const otpRecord = pendingSignupOtps.get(cleanEmail);
+
+        if (!otpRecord || Date.now() > otpRecord.expiresAt) {
+            pendingSignupOtps.delete(cleanEmail);
+            return res.status(400).json({
+                ok: false,
+                error: "Verification code expired or not requested. Please request a new code.",
+            });
+        }
+        if (otpRecord.attempts >= 5) {
+            pendingSignupOtps.delete(cleanEmail);
+            return res.status(429).json({
+                ok: false,
+                error: "Too many wrong verification codes. Please request a new code.",
+            });
+        }
+        if (!/^\d{6}$/.test(cleanOtp)) {
+            otpRecord.attempts += 1;
+            return res.status(400).json({ ok: false, error: "Please enter the 6-digit verification code sent to your email." });
+        }
+
+        const expectedBuf = Buffer.from(otpRecord.hash, "hex");
+        const candidateBuf = Buffer.from(hashOtpCode(cleanOtp, otpRecord.salt), "hex");
+        if (expectedBuf.length !== candidateBuf.length || !crypto.timingSafeEqual(expectedBuf, candidateBuf)) {
+            otpRecord.attempts += 1;
+            const left = Math.max(0, 5 - otpRecord.attempts);
+            return res.status(400).json({
+                ok: false,
+                error: left > 0
+                    ? `Incorrect verification code. ${left} attempt${left === 1 ? "" : "s"} remaining.`
+                    : "Too many wrong verification codes. Please request a new code.",
+            });
+        }
+
+        // OTP verified — consume immediately (single-use)
+        pendingSignupOtps.delete(cleanEmail);
+
+        // Check if username or email was taken in the meantime
+        if (findUserByName(name.trim())) {
+            return res.status(400).json({ ok: false, error: "That name is already taken." });
+        }
+        if (findUserByEmail(cleanEmail)) {
             return res.status(400).json({ ok: false, error: "That email is already registered." });
         }
 
@@ -1014,44 +1174,12 @@ app.post("/api/auth/login", rateLimit(8, 15 * 60 * 1000), (req, res) => {
     }
 });
 
-// Quick Sign-In for Existing Accounts
-app.post("/api/auth/select-account", (req, res) => {
-    try {
-        const { userId } = req.body;
-        if (!userId) {
-            return res.status(400).json({ ok: false, error: "Missing userId" });
-        }
-
-        const user = findUserById(userId);
-        if (!user) {
-            return res.status(404).json({ ok: false, error: "Account not found" });
-        }
-
-        // Security: Never allow passwordless quick-select login into Admin accounts
-        if (isAdminUser(user)) {
-            return res.status(403).json({ ok: false, error: "Admin accounts must sign in with Google." });
-        }
-
-        cleanExpiredSessions();
-        const sessionId = generateSessionId();
-        const expiresAt = new Date(Date.now() + SESSION_DURATION_MS).toISOString();
-        createSession(sessionId, user.id, expiresAt);
-        setSessionCookie(res, sessionId);
-
-        res.json({
-            ok: true,
-            user: {
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                picture: user.picture,
-                role: user.role,
-                provider: user.provider,
-            },
-        });
-    } catch (err) {
-        res.status(500).json({ ok: false, error: err.message });
-    }
+// Security: Passwordless quick-select login is disabled — all accounts must authenticate via password or Google OAuth
+app.post("/api/auth/select-account", (_req, res) => {
+    return res.status(403).json({
+        ok: false,
+        error: "For your security, please sign in with your password or Google account.",
+    });
 });
 
 // In-memory cache for gas stations (10 minutes TTL)
