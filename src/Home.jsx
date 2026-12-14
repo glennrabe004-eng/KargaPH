@@ -378,7 +378,9 @@ export default function Home({ user, onLogout, onUpdateUser }) {
     (user?.email && user.email.toLowerCase() === "kargaph4@gmail.com");
   const [showAdminDashboard, setShowAdminDashboard] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(settings.voiceEnabled ?? true);
-  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installPrompt, setInstallPrompt] = useState(() =>
+    typeof window !== "undefined" ? window.__kargaphInstallPrompt || null : null
+  );
   const [installModalOpen, setInstallModalOpen] = useState(false);
   const [isInstalledPwa, setIsInstalledPwa] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -639,35 +641,51 @@ export default function Home({ user, onLogout, onUpdateUser }) {
       .catch(() => {});
   }, []);
 
-  // Capture PWA beforeinstallprompt & appinstalled events
+  // Sync with globally captured PWA beforeinstallprompt & appinstalled events
   useEffect(() => {
+    if (window.__kargaphInstallPrompt) {
+      setInstallPrompt(window.__kargaphInstallPrompt);
+    }
+    const onInstallReady = () => {
+      if (window.__kargaphInstallPrompt) {
+        setInstallPrompt(window.__kargaphInstallPrompt);
+      }
+    };
     const onBeforeInstall = (e) => {
       e.preventDefault();
+      window.__kargaphInstallPrompt = e;
       setInstallPrompt(e);
     };
     const onInstalled = () => {
       setIsInstalledPwa(true);
       setInstallPrompt(null);
+      window.__kargaphInstallPrompt = null;
       setInstallModalOpen(false);
     };
+    window.addEventListener("kargaph-install-ready", onInstallReady);
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
+    window.addEventListener("kargaph-app-installed", onInstalled);
     return () => {
+      window.removeEventListener("kargaph-install-ready", onInstallReady);
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener("kargaph-app-installed", onInstalled);
     };
   }, []);
 
   const handleInstallPwa = async () => {
-    if (installPrompt) {
+    const promptEvent = installPrompt || window.__kargaphInstallPrompt;
+    if (promptEvent) {
       try {
-        installPrompt.prompt();
-        const choice = await installPrompt.userChoice;
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
         if (choice?.outcome === "accepted") {
           setIsInstalledPwa(true);
         }
       } catch {}
       setInstallPrompt(null);
+      window.__kargaphInstallPrompt = null;
       return;
     }
     // iOS Safari, Firefox, Samsung Internet, or browsers without beforeinstallprompt
