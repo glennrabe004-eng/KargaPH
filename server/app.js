@@ -46,7 +46,7 @@ import {
     verifyGoogleToken,
     isValidGoogleClientId,
 } from "./auth.js";
-import { sendGoogleLoginEmail, sendSupportEmail, sendAdminTicketReply, sendSignupOtpEmail } from "./mailer.js";
+import { sendGoogleLoginEmail, sendSupportEmail, sendAdminTicketReply, sendSignupOtpEmail, sendPasswordResetOtpEmail } from "./mailer.js";
 
 dotenv.config({ override: true });
 
@@ -200,6 +200,18 @@ export function requireAuth(req, res, next) {
 // =========================================================================
 // API Routes
 // =========================================================================
+
+// Lightweight health/keep-alive endpoint for UptimeRobot / Render monitoring
+app.get("/api/health", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+        ok: true,
+        status: "awake",
+        service: "KargaPH",
+        uptimeSeconds: Math.round(process.uptime()),
+        timestamp: new Date().toISOString(),
+    });
+});
 
 // Public config endpoint
 app.get("/api/config", (req, res) => {
@@ -1113,36 +1125,37 @@ app.post("/api/auth/register", rateLimit(3, 60 * 60 * 1000), (req, res) => {
     }
 });
 
-// Local Password Login (rate-limited: 8 attempts / 15 min + 5-strike account lockout)
+// Local Password Login (Email-only, rate-limited: 8 attempts / 15 min + 5-strike account lockout)
 app.post("/api/auth/login", rateLimit(8, 15 * 60 * 1000), (req, res) => {
     try {
-        const { name, password, website } = req.body || {};
+        const { email, name, password, website } = req.body || {};
+        const loginEmail = String(email || name || "").trim().toLowerCase();
 
         if (website && String(website).trim() !== "") {
             return res.status(400).json({ ok: false, error: "Automated request blocked." });
         }
 
-        if (!name || !password) {
-            return res.status(400).json({ ok: false, error: "Please enter your name or email and password." });
+        if (!loginEmail || !loginEmail.includes("@") || !password) {
+            return res.status(400).json({ ok: false, error: "Please enter a valid email address and password." });
         }
 
-        const lockKey = `${req.ip}:${name.trim().toLowerCase()}`;
+        const lockKey = `${req.ip}:${loginEmail}`;
         const lockErr = checkLoginLockout(lockKey);
         if (lockErr) {
             return res.status(429).json({ ok: false, error: lockErr });
         }
 
-        // Search by name or email
-        const user = findUserByName(name.trim()) || findUserByEmail(name.trim());
-        if (!user || user.provider !== "local") {
+        // Email-only lookup (unique identifier — prevents name collision & account enumeration)
+        const user = findUserByEmail(loginEmail);
+        if (!user || !user.password_hash) {
             recordFailedLogin(lockKey);
-            return res.status(401).json({ ok: false, error: "Wrong name/email or password." });
+            return res.status(401).json({ ok: false, error: "Invalid email or password." });
         }
 
         const isValid = verifyPassword(password, user.password_salt, user.password_hash);
         if (!isValid) {
             recordFailedLogin(lockKey);
-            return res.status(401).json({ ok: false, error: "Wrong name/email or password." });
+            return res.status(401).json({ ok: false, error: "Invalid email or password." });
         }
 
         failedLoginTracker.delete(lockKey);
@@ -1171,6 +1184,119 @@ app.post("/api/auth/login", rateLimit(8, 15 * 60 * 1000), (req, res) => {
             ok: false,
             error: err.message || "Login failed due to server error.",
         });
+    }
+});
+
+// Forgot Password Step 1: Request 6-digit Email OTP (anti-enumeration safe response)
+const pendingResetOtps = new Map(); // email -> { hash, salt, expiresAt, attempts, lastSentAt }
+
+app.post("/api/auth/forgot-password", rateLimit(5, 15 * 60 * 1000), async (req, res) => {
+    try {
+        const { email, website } = req.body || {};
+        if (website && String(website).trim() !== "") {
+            return res.status(400).json({ ok: false, error: "Automated request blocked." });
+        }
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        if (!cleanEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(cleanEmail)) {
+            return res.status(400).json({ ok: false, error: "Please enter a valid email address." });
+        }
+
+        const existing = pendingResetOtps.get(cleanEmail);
+        if (existing && Date.now() - existing.lastSentAt < 45 * 1000) {
+            const waitSec = Math.ceil((45 * 1000 - (Date.now() - existing.lastSentAt)) / 1000);
+            return res.status(429).json({ ok: false, error: `Please wait ${waitSec}s before requesting another reset code.` });
+        }
+
+        const user = findUserByEmail(cleanEmail);
+        if (user && user.password_hash) {
+            const code = String(crypto.randomInt(100000, 1000000));
+            const salt = crypto.randomBytes(16).toString("hex");
+            const mailRes = await sendPasswordResetOtpEmail({ email: cleanEmail, name: user.name, code });
+            if (mailRes?.sent) {
+                pendingResetOtps.set(cleanEmail, {
+                    hash: hashOtpCode(code, salt),
+                    salt,
+                    expiresAt: Date.now() + 10 * 60 * 1000,
+                    attempts: 0,
+                    lastSentAt: Date.now(),
+                });
+            }
+        }
+
+        // Always return generic success to prevent email enumeration
+        return res.json({
+            ok: true,
+            message: "If an account with that email exists, a 6-digit reset code has been sent.",
+        });
+    } catch (err) {
+        console.error("Forgot password error:", err);
+        return res.status(500).json({ ok: false, error: "Unable to process password reset right now." });
+    }
+});
+
+// Forgot Password Step 2: Verify 6-digit OTP and set new strong password
+app.post("/api/auth/reset-password", rateLimit(8, 15 * 60 * 1000), (req, res) => {
+    try {
+        const { email, otpCode, newPassword } = req.body || {};
+        const cleanEmail = String(email || "").trim().toLowerCase();
+        const cleanOtp = String(otpCode || "").trim();
+
+        const rec = pendingResetOtps.get(cleanEmail);
+        if (!rec || Date.now() > rec.expiresAt) {
+            pendingResetOtps.delete(cleanEmail);
+            return res.status(400).json({ ok: false, error: "Reset code expired or invalid. Please request a new code." });
+        }
+        if (rec.attempts >= 5) {
+            pendingResetOtps.delete(cleanEmail);
+            return res.status(429).json({ ok: false, error: "Too many wrong codes. Please request a new reset code." });
+        }
+        if (!/^\d{6}$/.test(cleanOtp)) {
+            rec.attempts += 1;
+            return res.status(400).json({ ok: false, error: "Please enter the 6-digit reset code from your email." });
+        }
+
+        const expectedBuf = Buffer.from(rec.hash, "hex");
+        const candidateBuf = Buffer.from(hashOtpCode(cleanOtp, rec.salt), "hex");
+        if (expectedBuf.length !== candidateBuf.length || !crypto.timingSafeEqual(expectedBuf, candidateBuf)) {
+            rec.attempts += 1;
+            const left = Math.max(0, 5 - rec.attempts);
+            return res.status(400).json({
+                ok: false,
+                error: left > 0
+                    ? `Incorrect reset code. ${left} attempt${left === 1 ? "" : "s"} remaining.`
+                    : "Too many wrong codes. Please request a new reset code.",
+            });
+        }
+
+        const user = findUserByEmail(cleanEmail);
+        if (!user) {
+            pendingResetOtps.delete(cleanEmail);
+            return res.status(400).json({ ok: false, error: "Account not found." });
+        }
+
+        const pwErr = checkStrongPassword(newPassword, user.name, cleanEmail);
+        if (pwErr) {
+            return res.status(400).json({ ok: false, error: pwErr });
+        }
+
+        pendingResetOtps.delete(cleanEmail);
+        const { salt, hash } = hashPassword(newPassword);
+        db.prepare("UPDATE users SET password_salt = ?, password_hash = ? WHERE id = ?").run(salt, hash, user.id);
+        deleteUserSessions(user.id);
+
+        try {
+            logAdminAction({
+                id: crypto.randomUUID(),
+                adminName: "Security Guard",
+                action: "Password Reset",
+                details: `Password reset via Email OTP for ${cleanEmail}`,
+            });
+        } catch {}
+
+        return res.json({ ok: true, message: "Password updated! You can now sign in with your new password." });
+    } catch (err) {
+        console.error("Reset password error:", err);
+        return res.status(500).json({ ok: false, error: "Failed to reset password." });
     }
 });
 

@@ -405,3 +405,101 @@ export async function sendSignupOtpEmail({ email, name, code }) {
   return { sent: false, reason: "not_configured" };
 }
 
+export async function sendPasswordResetOtpEmail({ email, name, code }) {
+  if (!email || !email.includes("@") || !code) {
+    return { sent: false, reason: "invalid_params" };
+  }
+
+  const esc = (v) => String(v || "").replace(/[<>&"]/g, "");
+  const safeName = esc(name || "Driver");
+  const safeCode = esc(code);
+  const subject = `${safeCode} is your KargaPH password reset code`;
+  const html = `
+  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0B1220; color: #FFFFFF; padding: 28px 16px;">
+    <div style="max-width: 500px; margin: 0 auto; background: #121F2D; border: 1px solid #243447; border-radius: 14px; padding: 26px;">
+      <div style="font-size: 22px; font-weight: 800; margin-bottom: 12px;">
+        Karga<span style="color: #FD9911;">PH</span>
+      </div>
+      <h2 style="margin: 0 0 8px; font-size: 18px; color: #FFFFFF;">Reset your password</h2>
+      <p style="margin: 0 0 18px; font-size: 14px; color: #8E9CAE; line-height: 1.5;">
+        Hi <strong style="color: #FFFFFF;">${safeName}</strong>, use the 6-digit security code below to reset your KargaPH password:
+      </p>
+      <div style="background: #0F1A28; border: 1px solid rgba(253, 153, 17, 0.45); border-radius: 12px; padding: 18px; text-align: center; letter-spacing: 8px; font-size: 30px; font-weight: 800; color: #FD9911; margin-bottom: 18px;">
+        ${safeCode}
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #8E9CAE; line-height: 1.5;">
+        This code expires in <strong>10 minutes</strong>. If you did not request a password reset, you can safely ignore this email—your account remains secure.
+      </p>
+    </div>
+  </div>`;
+  const text = `Hi ${name || "Driver"},\n\nYour KargaPH password reset code is: ${code}\n\nThis code expires in 10 minutes. If you did not request this, ignore this email.`;
+
+  const brevoKey = process.env.BREVO_API_KEY;
+  if (brevoKey) {
+    try {
+      const senderEmail = process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER || process.env.ADMIN_EMAIL || "kargaph4@gmail.com";
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": brevoKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender: { name: "KargaPH Security", email: senderEmail },
+          to: [{ email, name: name || "Driver" }],
+          subject,
+          htmlContent: html,
+          textContent: text,
+        }),
+      });
+      if (res.ok) return { sent: true, provider: "brevo" };
+    } catch {}
+  }
+
+  const resendKey = process.env.RESEND_API_KEY;
+  if (resendKey) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: process.env.MAIL_FROM || "KargaPH Security <onboarding@resend.dev>",
+          to: [email],
+          subject,
+          text,
+          html,
+        }),
+      });
+      if (res.ok) return { sent: true, provider: "resend" };
+    } catch {}
+  }
+
+  const smtpUser = process.env.GMAIL_USER || process.env.SMTP_USER;
+  const smtpPass = process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS;
+  const smtpHost = process.env.SMTP_HOST;
+  if (smtpUser && smtpPass) {
+    try {
+      const transporter = smtpHost
+        ? nodemailer.createTransport({
+            host: smtpHost,
+            port: Number(process.env.SMTP_PORT || 587),
+            secure: process.env.SMTP_SECURE === "true",
+            auth: { user: smtpUser, pass: smtpPass },
+          })
+        : nodemailer.createTransport({
+            service: "gmail",
+            auth: { user: smtpUser, pass: smtpPass },
+          });
+      await transporter.sendMail({
+        from: process.env.MAIL_FROM || `KargaPH Security <${smtpUser}>`,
+        to: email,
+        subject,
+        text,
+        html,
+      });
+      return { sent: true, provider: smtpHost ? "smtp" : "gmail" };
+    } catch (err) {
+      return { sent: false, reason: err?.message || "smtp_error" };
+    }
+  }
+
+  return { sent: false, reason: "not_configured" };
+}
+

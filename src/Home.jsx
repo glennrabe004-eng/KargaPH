@@ -299,7 +299,16 @@ export const VEHICLES = [
   { id: "truck", label: "Truck", Icon: IconTruck, speed: 22, emoji: "🚚", note: "Heavy vehicle" },
 ];
 
-export default function Home({ user, onLogout, onUpdateUser }) {
+export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
+  const isGuest = Boolean(user?.isGuest || user?.role === "guest");
+  const requireSignedIn = (actionLabel = "use this feature") => {
+    if (!isGuest) return false;
+    setMsg(`Sign in to ${actionLabel}. Opening sign-in...`);
+    setTimeout(() => {
+      onRequireAuth?.();
+    }, 350);
+    return true;
+  };
   const [hasEntered, setHasEntered] = useState(false);
 
   // Play entrance animation once on entrance, total sequence under 600ms
@@ -1503,6 +1512,7 @@ export default function Home({ user, onLogout, onUpdateUser }) {
   }, []);
 
   const toggleFav = async (id) => {
+    if (requireSignedIn("save favorite stations")) return;
     const isFav = favs.includes(id);
     const n = isFav ? favs.filter((f) => f !== id) : [...favs, id];
     setFavs(n);
@@ -1634,6 +1644,7 @@ export default function Home({ user, onLogout, onUpdateUser }) {
           <button
             className={`kp-nav-link ${profileOpen ? "active" : ""}`}
             onClick={() => {
+              if (requireSignedIn("view your Driver Profile")) return;
               setAccountMenuOpen(false);
               setProfileOpen(true);
             }}
@@ -1742,22 +1753,33 @@ export default function Home({ user, onLogout, onUpdateUser }) {
             )}
           </div>
 
-          <div className="kp-account-menu-wrap" ref={accountMenuRef}>
+          {isGuest ? (
             <button
-              className="kp-user-profile-trigger"
-              onClick={() => setAccountMenuOpen(!accountMenuOpen)}
-              aria-expanded={accountMenuOpen}
-              aria-label="User account menu"
+              type="button"
+              className="kp-guest-signin-pill"
+              onClick={() => onRequireAuth?.()}
+              title="Sign in to save favorites, report fuel prices, and sync your vehicle profile"
             >
-              <UserAvatar user={user} size={34} />
-              <span className="kp-account-label">{user.name?.split(" ")[0] || "My account"}</span>
-              <IconChevronDown size={14} className="kp-chevron" />
+              Sign In
             </button>
+          ) : (
+            <>
+              <div className="kp-account-menu-wrap" ref={accountMenuRef}>
+              <button
+                className="kp-user-profile-trigger"
+                onClick={() => setAccountMenuOpen(!accountMenuOpen)}
+                aria-expanded={accountMenuOpen}
+                aria-label="User account menu"
+              >
+                <UserAvatar user={user} size={34} />
+                <span className="kp-account-label">{user.name?.split(" ")[0] || "My account"}</span>
+                <IconChevronDown size={14} className="kp-chevron" />
+              </button>
 
-            {accountMenuOpen && (
-              <div className="kp-account-dropdown">
-                <div className="kp-account-info-header">
-                  <div className="kp-dropdown-name">{user.name}</div>
+              {accountMenuOpen && (
+                <div className="kp-account-dropdown">
+                  <div className="kp-account-info-header">
+                    <div className="kp-dropdown-name">{user.name}</div>
                   {user.email && <div className="kp-dropdown-email">{user.email}</div>}
                 </div>
 
@@ -1863,6 +1885,8 @@ export default function Home({ user, onLogout, onUpdateUser }) {
             <IconLogout size={16} />
             <span>Logout</span>
           </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -2222,30 +2246,77 @@ export default function Home({ user, onLogout, onUpdateUser }) {
                       </div>
                     )}
 
-                    {(stationPrices[s.id] || s.adminUnleaded || s.adminDiesel) && (
-                      <div className="kp-card-price-strip">
-                        <div className="kp-price-tags">
-                          {(stationPrices[s.id]?.unleaded || s.adminUnleaded) && (
-                            <span className="kp-price-tag">
-                              91: ₱{(stationPrices[s.id]?.unleaded || s.adminUnleaded).toFixed(2)}
+                    {(stationPrices[s.id] || s.adminUnleaded || s.adminDiesel) && (() => {
+                      const rp = stationPrices[s.id];
+                      const updatedTs = rp?.updatedAt ? new Date(rp.updatedAt).getTime() : null;
+                      const ageHours = updatedTs ? (Date.now() - updatedTs) / 3600000 : null;
+                      const freshness = !rp
+                        ? { cls: "fresh", label: "✓ Admin Verified" }
+                        : ageHours !== null && ageHours <= 24
+                        ? { cls: "fresh", label: "✓ Fresh" }
+                        : ageHours !== null && ageHours <= 168
+                        ? { cls: "recent", label: "Recent" }
+                        : { cls: "stale", label: "May be outdated" };
+                      const confirmCount = Number(rp?.confirmCount || 0);
+                      const confirmedByMe = Array.isArray(rp?.confirmedBy) && rp.confirmedBy.includes(user.id || user.email);
+                      return (
+                        <div className="kp-card-price-strip" style={{ flexDirection: "column", alignItems: "stretch" }}>
+                          <div className="kp-price-tags">
+                            {(rp?.unleaded || s.adminUnleaded) && (
+                              <span className="kp-price-tag">
+                                91: ₱{(rp?.unleaded || s.adminUnleaded).toFixed(2)}
+                              </span>
+                            )}
+                            {rp?.premium && (
+                              <span className="kp-price-tag">95: ₱{rp.premium.toFixed(2)}</span>
+                            )}
+                            {(rp?.diesel || s.adminDiesel) && (
+                              <span className="kp-price-tag">
+                                Diesel: ₱{(rp?.diesel || s.adminDiesel).toFixed(2)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="kp-price-meta-row">
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <span className={`kp-fresh-badge ${freshness.cls}`}>{freshness.label}</span>
+                              <span>
+                                {rp ? `Updated ${formatRelativeTime(rp.updatedAt)}` : "Verified rate"}
+                              </span>
                             </span>
-                          )}
-                          {stationPrices[s.id]?.premium && (
-                            <span className="kp-price-tag">95: ₱{stationPrices[s.id].premium.toFixed(2)}</span>
-                          )}
-                          {(stationPrices[s.id]?.diesel || s.adminDiesel) && (
-                            <span className="kp-price-tag">
-                              Diesel: ₱{(stationPrices[s.id]?.diesel || s.adminDiesel).toFixed(2)}
-                            </span>
-                          )}
+                            {rp && (
+                              <button
+                                type="button"
+                                className={`kp-confirm-price-btn ${confirmedByMe ? "confirmed" : ""}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (requireSignedIn("confirm fuel prices")) return;
+                                  const uid = user.id || user.email || "driver";
+                                  const prevBy = Array.isArray(rp.confirmedBy) ? rp.confirmedBy : [];
+                                  const already = prevBy.includes(uid);
+                                  const nextBy = already ? prevBy.filter((x) => x !== uid) : [...prevBy, uid];
+                                  const nextMap = {
+                                    ...stationPrices,
+                                    [s.id]: {
+                                      ...rp,
+                                      confirmedBy: nextBy,
+                                      confirmCount: nextBy.length,
+                                      updatedAt: already ? rp.updatedAt : new Date().toISOString(),
+                                    },
+                                  };
+                                  setStationPrices(nextMap);
+                                  try {
+                                    localStorage.setItem("gf_station_prices", JSON.stringify(nextMap));
+                                  } catch {}
+                                }}
+                                title="Confirm this price is still accurate at the pump"
+                              >
+                                {confirmedByMe ? "✓ Confirmed" : "✓ Confirm"}{confirmCount > 0 ? ` (${confirmCount})` : ""}
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <span className="kp-price-meta">
-                          {stationPrices[s.id]
-                            ? formatRelativeTime(stationPrices[s.id].updatedAt)
-                            : "Official"}
-                        </span>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {Array.isArray(stationAmenities[s.id]) && stationAmenities[s.id].length > 0 && (
                       <div className="kp-card-amenities-row">
@@ -2278,6 +2349,7 @@ export default function Home({ user, onLogout, onUpdateUser }) {
                         className="kp-btn-report-price"
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (requireSignedIn("report fuel prices")) return;
                           setPriceReportStation(s);
                         }}
                         title="Report or update fuel prices at this station"
@@ -2291,6 +2363,7 @@ export default function Home({ user, onLogout, onUpdateUser }) {
                         className="kp-btn-report-price"
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (requireSignedIn("rate stations and tag amenities")) return;
                           setAmenityModalStation(s);
                         }}
                         title="Tag station amenities and rate 1-5 stars"

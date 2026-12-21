@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useGoogleLogin } from "@react-oauth/google";
+import LegalModal from "./LegalModal.jsx";
 import {
   IconGas,
   IconUser,
@@ -240,11 +241,19 @@ const rules = (p) => [
   ["1 special character", /[^A-Za-z0-9]/.test(p)],
 ];
 
-export default function Auth({ onLogin, isGoogleConfigured: propConfigured, googleScriptError }) {
-  const [mode, setMode] = useState("signup");
+export default function Auth({ onLogin, onGuestBrowse, isGoogleConfigured: propConfigured, googleScriptError }) {
+  const [mode, setMode] = useState("login"); // Default to Sign-In for returning drivers
   const [direction, setDirection] = useState("to-login"); // "to-login" | "to-signup"
   const [transitionStage, setTransitionStage] = useState("idle"); // "idle" | "exiting" | "entering"
   const nameInputRef = useRef(null);
+
+  // Forgot Password flow state
+  const [forgotMode, setForgotMode] = useState(false); // false | "request" | "verify"
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetOtp, setResetOtp] = useState("");
+  const [resetNewPw, setResetNewPw] = useState("");
+  const [resetMsg, setResetMsg] = useState("");
+  const [legalTab, setLegalTab] = useState(null); // null | "privacy" | "terms"
 
   // Smooth 250ms mode transition with direction reversal and rapid-click protection
   const handleSwitchMode = (targetMode) => {
@@ -370,7 +379,7 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
       return;
     }
     setMode("login");
-    setName(account.email || account.name || "");
+    setEmail(account.email || "");
     setPw("");
     setErr("Please enter your password to sign in securely.");
   };
@@ -419,12 +428,18 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
     }
 
     const trimmedName = name.trim();
-    if (!trimmedName) {
-      setErr(mode === "login" ? "Please enter your name or email." : "Please enter your full name.");
-      return;
-    }
-    if (mode === "signup") {
-      const dummyErr = validateSignupFields(trimmedName, email);
+    const trimmedEmail = email.trim().toLowerCase();
+    if (mode === "login") {
+      if (!trimmedEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(trimmedEmail)) {
+        setErr("Please enter a valid email address.");
+        return;
+      }
+    } else {
+      if (!trimmedName) {
+        setErr("Please enter your full name.");
+        return;
+      }
+      const dummyErr = validateSignupFields(trimmedName, trimmedEmail);
       if (dummyErr) {
         setErr(dummyErr);
         return;
@@ -489,8 +504,8 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          name: trimmedName,
-          email: mode === "signup" ? email.trim().toLowerCase() : undefined,
+          name: mode === "signup" ? trimmedName : undefined,
+          email: trimmedEmail,
           password: pw,
           otpCode: mode === "signup" ? otpCode.trim() : undefined,
           website: websiteHp,
@@ -590,6 +605,82 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
   const handleGoogleError = () => {
     setLoading(false);
     setErr("Google sign-in was cancelled or encountered an error.");
+  };
+
+  // Forgot Password Step 1: Send 6-digit reset OTP to registered email
+  const handleForgotRequest = async (e) => {
+    e.preventDefault();
+    if (loading) return;
+    setErr("");
+    setResetMsg("");
+    const targetEmail = resetEmail.trim().toLowerCase();
+    if (!targetEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(targetEmail)) {
+      setErr("Please enter a valid email address.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: targetEmail, website: websiteHp }),
+      });
+      const data = await res.json().catch(() => null);
+      setLoading(false);
+      if (!res.ok || !data?.ok) {
+        setErr(data?.error || "Could not send reset code.");
+        return;
+      }
+      setResetMsg(data.message || "If an account with that email exists, a 6-digit reset code has been sent.");
+      setForgotMode("verify");
+    } catch {
+      setLoading(false);
+      setErr("Unable to reach server. Please check your internet connection.");
+    }
+  };
+
+  // Forgot Password Step 2: Verify 6-digit OTP & save new password
+  const handleResetConfirm = async (e) => {
+    e.preventDefault();
+    if (loading) return;
+    setErr("");
+    setResetMsg("");
+    if (!/^\d{6}$/.test(resetOtp.trim())) {
+      setErr("Please enter the 6-digit reset code from your email.");
+      return;
+    }
+    if (!rules(resetNewPw).every((r) => r[1])) {
+      setErr("New password must be 8+ chars with 1 capital letter and 1 special character.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: resetEmail.trim().toLowerCase(),
+          otpCode: resetOtp.trim(),
+          newPassword: resetNewPw,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      setLoading(false);
+      if (!res.ok || !data?.ok) {
+        setErr(data?.error || "Could not reset password.");
+        return;
+      }
+      setEmail(resetEmail.trim().toLowerCase());
+      setPw("");
+      setForgotMode(false);
+      setResetOtp("");
+      setResetNewPw("");
+      setMode("login");
+      setResetMsg("Password updated! Sign in with your new password.");
+    } catch {
+      setLoading(false);
+      setErr("Unable to reach server. Please try again.");
+    }
   };
 
   // Account linking submission with password verification
@@ -749,8 +840,111 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
         {/* Right Section: Sign-in card */}
         <section className="karga-right-section">
           <div className="karga-card">
-            {/* Account Linking Prompt if Google email already has a local account */}
-            {linkingState ? (
+            {/* Forgot Password Flow */}
+            {forgotMode ? (
+              <div className="account-linking-box">
+                <h2 className="card-title">Reset Password</h2>
+                <p className="card-subtitle" style={{ marginBottom: "16px" }}>
+                  {forgotMode === "request"
+                    ? "Enter your registered email address and we'll send a 6-digit security code."
+                    : `Enter the 6-digit code sent to ${resetEmail.trim().toLowerCase()} and choose a new password.`}
+                </p>
+
+                {forgotMode === "request" ? (
+                  <form onSubmit={handleForgotRequest} className="card-form" noValidate>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="reset-email">Email Address</label>
+                      <div className="input-box">
+                        <IconUser size={19} className="input-icon" />
+                        <input
+                          id="reset-email"
+                          type="email"
+                          placeholder="e.g. juandelacruz@gmail.com"
+                          value={resetEmail}
+                          onChange={(e) => setResetEmail(e.target.value)}
+                          disabled={loading}
+                          autoFocus
+                        />
+                      </div>
+                    </div>
+                    {err && <div className="error-alert" role="alert">{err}</div>}
+                    <button type="submit" className="karga-submit-btn" disabled={loading}>
+                      <span className="submit-label">{loading ? "Sending code..." : "Send 6-Digit Reset Code"}</span>
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleResetConfirm} className="card-form" noValidate>
+                    {resetMsg && <div className="kp-info-banner">{resetMsg}</div>}
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="reset-otp">6-Digit Security Code</label>
+                      <input
+                        id="reset-otp"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        className="kp-otp-input"
+                        placeholder="000000"
+                        value={resetOtp}
+                        onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        disabled={loading}
+                        autoFocus
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="reset-new-pw">New Password</label>
+                      <div className="input-box">
+                        <IconLock size={19} className="input-icon" />
+                        <input
+                          id="reset-new-pw"
+                          type={show ? "text" : "password"}
+                          placeholder="Create a strong new password"
+                          value={resetNewPw}
+                          onChange={(e) => setResetNewPw(e.target.value)}
+                          disabled={loading}
+                        />
+                        <button
+                          type="button"
+                          className="pw-toggle-btn"
+                          onClick={() => setShow(!show)}
+                          aria-label={show ? "Hide password" : "Show password"}
+                        >
+                          {show ? <IconEyeOff size={19} /> : <IconEye size={19} />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="rules-dropdown">
+                      <ul className="rules-list">
+                        {rules(resetNewPw).map(([text, ok]) => (
+                          <li key={text} className={`rule-item ${ok ? "is-valid" : ""}`}>
+                            <span className="rule-badge">
+                              {ok ? <IconCheck size={12} /> : <IconCircle size={12} />}
+                            </span>
+                            <span>{text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    {err && <div className="error-alert" role="alert">{err}</div>}
+                    <button type="submit" className="karga-submit-btn" disabled={loading}>
+                      <span className="submit-label">{loading ? "Updating..." : "Reset Password"}</span>
+                    </button>
+                  </form>
+                )}
+
+                <button
+                  type="button"
+                  className="ghost"
+                  style={{ width: "100%", marginTop: "10px", padding: "10px", borderRadius: "10px", color: "#8E9CAE", cursor: "pointer", background: "transparent", border: "1px solid rgba(255,255,255,0.12)" }}
+                  onClick={() => {
+                    setForgotMode(false);
+                    setErr("");
+                    setResetMsg("");
+                  }}
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            ) : linkingState ? (
               <div className="account-linking-box">
                 <h2 className="card-title">Link Account</h2>
                 <p className="card-subtitle" style={{ marginBottom: "18px" }}>
@@ -817,52 +1011,69 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                     />
                   </div>
 
-                  {/* Name Field */}
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="name">
-                      {mode === "login" ? "Name or Email" : "Full Name"}
-                    </label>
-                    <div className="input-box">
-                      <IconUser size={19} className="input-icon" />
-                      <input
-                        ref={nameInputRef}
-                        id="name"
-                        name="name"
-                        type="text"
-                        placeholder={mode === "login" ? "Enter your name or email" : "Enter your real name"}
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        autoComplete="username"
-                        maxLength={40}
-                        disabled={loading || isSuccessSweep || transitionStage !== "idle"}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Email Field (required in signup to prevent anonymous dummy accounts) */}
+                  {/* Full Name Field (Signup only) */}
                   {mode === "signup" && (
                     <div className="form-group">
-                      <label className="form-label" htmlFor="signup-email">Email Address</label>
+                      <label className="form-label" htmlFor="name">Full Name</label>
                       <div className="input-box">
                         <IconUser size={19} className="input-icon" />
                         <input
-                          id="signup-email"
-                          name="email"
-                          type="email"
-                          placeholder="e.g. juandelacruz@gmail.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          autoComplete="email"
-                          maxLength={80}
+                          ref={nameInputRef}
+                          id="name"
+                          name="name"
+                          type="text"
+                          placeholder="Enter your real name"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          autoComplete="name"
+                          maxLength={40}
                           disabled={loading || isSuccessSweep || transitionStage !== "idle"}
                         />
                       </div>
                     </div>
                   )}
 
+                  {/* Email Address Field (Unique identifier for both Sign In and Sign Up) */}
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="auth-email">Email Address</label>
+                    <div className="input-box">
+                      <IconUser size={19} className="input-icon" />
+                      <input
+                        ref={mode === "login" ? nameInputRef : undefined}
+                        id="auth-email"
+                        name="email"
+                        type="email"
+                        placeholder="e.g. juandelacruz@gmail.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        autoComplete="email"
+                        maxLength={80}
+                        disabled={loading || isSuccessSweep || transitionStage !== "idle"}
+                      />
+                    </div>
+                  </div>
+
                   {/* Password Field */}
                   <div className="form-group">
-                    <label className="form-label" htmlFor="password">Password</label>
+                    <div className="kp-label-row">
+                      <label className="form-label" htmlFor="password">Password</label>
+                      {mode === "login" && (
+                        <button
+                          type="button"
+                          className="kp-forgot-link"
+                          onClick={() => {
+                            setResetEmail(email);
+                            setResetOtp("");
+                            setResetNewPw("");
+                            setErr("");
+                            setResetMsg("");
+                            setForgotMode("request");
+                          }}
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
                     <div className="input-box">
                       <IconLock size={19} className="input-icon" />
                       <input
@@ -885,6 +1096,7 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                       </button>
                     </div>
                   </div>
+                  {resetMsg && mode === "login" && <div className="kp-info-banner">{resetMsg}</div>}
 
                   {/* Password rules in signup mode (or 6-digit Email OTP verification step) */}
                   {mode === "signup" && !otpStep && (
@@ -1132,6 +1344,18 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                     </div>
                   )}
 
+                  {/* Guest Map Preview button (no login wall) */}
+                  {onGuestBrowse && (
+                    <button
+                      type="button"
+                      className="kp-guest-btn"
+                      disabled={loading || isSuccessSweep}
+                      onClick={onGuestBrowse}
+                    >
+                      Explore Map as Guest &rarr;
+                    </button>
+                  )}
+
                   {/* Footer switch prompt */}
                   <div className="card-switch-prompt">
                     <span className="switch-text">
@@ -1146,6 +1370,18 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
                       {mode === "login" ? "Create an account" : "Sign in"}
                     </button>
                   </div>
+
+                  {/* Privacy Policy & Terms of Service */}
+                  <div className="kp-auth-legal-row">
+                    <span>By continuing, you agree to our </span>
+                    <button type="button" className="kp-legal-link" onClick={() => setLegalTab("terms")}>
+                      Terms
+                    </button>
+                    <span> &amp; </span>
+                    <button type="button" className="kp-legal-link" onClick={() => setLegalTab("privacy")}>
+                      Privacy Policy
+                    </button>
+                  </div>
                 </form>
               </div>
             )}
@@ -1158,8 +1394,16 @@ export default function Auth({ onLogin, isGoogleConfigured: propConfigured, goog
         <div className="footer-left" data-phrase="Hanap gas. Tuloy ang biyahe.">
           Hanap gas. Tuloy ang biyahe.
         </div>
-        <div className="footer-right">Cars · Motorcycles · Trucks · Everyday trips</div>
+        <div className="footer-right">Cars · Motorcycles · Trucks · EV Charging</div>
       </footer>
+
+      {legalTab && (
+        <LegalModal
+          tab={legalTab}
+          onClose={() => setLegalTab(null)}
+          onSwitchTab={(t) => setLegalTab(t)}
+        />
+      )}
     </div>
   );
 }

@@ -36,8 +36,18 @@ class AppErrorBoundary extends Component {
   }
 }
 
+const GUEST_USER = {
+  id: "guest",
+  name: "Guest Driver",
+  email: "",
+  role: "guest",
+  provider: "guest",
+  isGuest: true,
+};
+
 export default function App() {
   const [user, setUser] = useState(null);
+  const [guestMode, setGuestMode] = useState(true); // Land directly on live map preview (no login wall)
   const [googleScriptError, setGoogleScriptError] = useState(false);
 
   const mergeSavedProfile = (userData) => {
@@ -86,6 +96,7 @@ export default function App() {
       localStorage.setItem("gf_current_user", JSON.stringify(merged));
     } catch {}
     setUser(merged);
+    setGuestMode(false);
   };
 
   const updateUser = (updates) => {
@@ -130,6 +141,7 @@ export default function App() {
       localStorage.removeItem("gf_current_user");
     } catch {}
     setUser(null);
+    setGuestMode(false);
   };
 
   const rawClientId =
@@ -153,9 +165,17 @@ export default function App() {
 
   const content = user ? (
     <Home user={user} onLogout={logout} onUpdateUser={updateUser} />
+  ) : guestMode ? (
+    <Home
+      user={GUEST_USER}
+      onLogout={() => setGuestMode(false)}
+      onRequireAuth={() => setGuestMode(false)}
+      onUpdateUser={() => setGuestMode(false)}
+    />
   ) : (
     <Auth
       onLogin={login}
+      onGuestBrowse={() => setGuestMode(true)}
       isGoogleConfigured={isGoogleConfigured}
       googleScriptError={googleScriptError}
     />
