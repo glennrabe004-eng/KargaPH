@@ -43,6 +43,7 @@ import {
 } from "./icons.jsx";
 import ProfileModal, { UserAvatar } from "./ProfileModal.jsx";
 import AccountHubModal from "./AccountHubModal.jsx";
+import LegalModal from "./LegalModal.jsx";
 import AdminDashboard from "./AdminDashboard.jsx";
 import {
   PriceReportModal,
@@ -431,6 +432,9 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
   const [estimatorOpen, setEstimatorOpen] = useState(false);
   const [fuelLogOpen, setFuelLogOpen] = useState(false);
   const [roadsideOpen, setRoadsideOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState(null);
+  const toolsMenuRef = useRef(null);
   const [priceReportStation, setPriceReportStation] = useState(null);
   const loginHistoryKey = `gf_login_history_${user.id || user.email || "default"}`;
   const [loginHistory, setLoginHistory] = useState(() => {
@@ -1159,6 +1163,9 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
       }
       if (notifMenuRef.current && !notifMenuRef.current.contains(e.target)) {
         setNotifOpen(false);
+      }
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target)) {
+        setToolsMenuOpen(false);
       }
     }
     document.addEventListener("pointerdown", handleClickOutside);
@@ -2103,7 +2110,7 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
               </button>
             </div>
 
-            <div className="kp-driver-tools-group">
+            <div className="kp-driver-tools-group" ref={toolsMenuRef}>
               {!isInstalledPwa && (
                 <button
                   type="button"
@@ -2114,34 +2121,70 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
                   <span>📲 Install App</span>
                 </button>
               )}
-              <button
-                type="button"
-                className="kp-tool-pill-btn"
-                onClick={() => setEstimatorOpen(true)}
-                title="Estimate trip fuel liters and peso cost"
-              >
-                <IconCalculator size={15} />
-                <span>Trip Cost</span>
-              </button>
-              <button
-                type="button"
-                className="kp-tool-pill-btn"
-                onClick={() => setFuelLogOpen(true)}
-                title="Track refuel expenses and mileage"
-              >
-                <IconReceipt size={15} />
-                <span>Fuel Log</span>
-                {fuelLogs.length > 0 && <span className="kp-tool-count">{fuelLogs.length}</span>}
-              </button>
-              <button
-                type="button"
-                className="kp-tool-pill-btn kp-sos-pill-btn"
-                onClick={() => setRoadsideOpen(true)}
-                title="Philippine highway hotlines & nearby vulcanizing"
-              >
-                <IconShieldAlert size={15} />
-                <span>Roadside SOS</span>
-              </button>
+
+              <div className="kp-tools-menu-wrap">
+                <button
+                  type="button"
+                  className={`kp-tool-pill-btn ${toolsMenuOpen ? "active" : ""}`}
+                  aria-expanded={toolsMenuOpen}
+                  onClick={() => setToolsMenuOpen((o) => !o)}
+                  title="Driver utilities and legal policies"
+                >
+                  <span>Driver Tools</span>
+                  <IconChevronDown size={13} className="kp-chevron" />
+                </button>
+
+                {toolsMenuOpen && (
+                  <div className="kp-tools-dropdown" role="menu">
+                    <button
+                      type="button"
+                      className="kp-tools-item"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setEstimatorOpen(true);
+                      }}
+                    >
+                      <IconCalculator size={15} />
+                      <span>Trip Cost Estimator</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="kp-tools-item"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setFuelLogOpen(true);
+                      }}
+                    >
+                      <IconReceipt size={15} />
+                      <span>Fuel Expense Log</span>
+                      {fuelLogs.length > 0 && <span className="kp-tool-count">{fuelLogs.length}</span>}
+                    </button>
+                    <button
+                      type="button"
+                      className="kp-tools-item kp-tools-item-sos"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setRoadsideOpen(true);
+                      }}
+                    >
+                      <IconShieldAlert size={15} />
+                      <span>Roadside SOS &amp; Hotlines</span>
+                    </button>
+                    <div className="kp-dropdown-divider" />
+                    <button
+                      type="button"
+                      className="kp-tools-item"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setLegalTab("privacy");
+                      }}
+                    >
+                      <IconShieldCheck size={15} />
+                      <span>Privacy Policy &amp; Terms</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>
@@ -2758,6 +2801,14 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
             onLogout();
           }}
           onClose={() => setHubTab(null)}
+        />
+      )}
+
+      {legalTab && (
+        <LegalModal
+          tab={legalTab}
+          onClose={() => setLegalTab(null)}
+          onSwitchTab={(t) => setLegalTab(t)}
         />
       )}
     </div>

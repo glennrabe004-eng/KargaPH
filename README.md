@@ -12,14 +12,12 @@
 ## Overview
 **KargaPH** is an installable cross-platform Progressive Web Application (PWA) built for Filipino motorists—supporting motorcycles, cars, jeepneys, trucks, and electric vehicles (EVs). It helps drivers locate nearby gas stations and EV charging hubs across the Philippines, compare crowdsourced fuel prices, estimate trip fuel costs, and navigate live with voice alerts.
 
-## Key Features
-- **Real-Time Gas Station & EV Charging Locator**: Interactive Leaflet map with Google Maps, Satellite, and OpenStreetMap layers, Philippine city/highway search, and quick brand/EV/24/7 filters.
-- **Live GPS Navigation & Voice Alerts**: Route planning via OSRM with vehicle-based ETA, trip fuel cost estimation, and built-in Web Speech API voice alerts (English PH & Filipino/Tagalog), plus one-tap handoff to Google Maps or Waze.
-- **Crowdsourced Fuel Prices, Amenities & Ratings**: Drivers can report Unleaded (91), Premium (95), and Diesel prices, sort by cheapest fuel nearby, tag station amenities, and submit 1–5 star ratings.
-- **Driver Profile & Maintenance Reminders**: Customizable driver avatars (Man/Woman Driver or Google Photo), fuel expense & refuel log, and Vehicle Maintenance / PH LTO Registration renewal reminders.
-- **Roadside SOS & Notification Center**: One-tap Philippine emergency/expressway hotlines (911, MMDA 136, NLEX, SLEX, CALAX, Red Cross 143), nearby vulcanizing shop finder, and header Notification Bell.
-- **Installable Mobile PWA (Android & iOS)**: Works full-screen on mobile home screens with offline station caching.
-- **Admin Dashboard**: Live user traffic analytics, 7-day usage charts, registered driver & session management, support tickets with in-app email replies, verified gas/EV station manager, live PH fuel advisories, and site-wide broadcasts.
+## Core Features
+- **Instant Guest Map Preview (No Login Wall):** Open KargaPH and immediately search nearby gas stations and EV charging hubs across the Philippines—sign in only when saving favorites or submitting reports.
+- **Verified Crowdsourced Fuel Prices:** Report Unleaded (91), Premium (95), and Diesel prices with automatic **Last Updated** timestamps, **Fresh / Recent / May be outdated** badges, community **Confirm Price** upvotes, and **Cheapest Nearby** sorting.
+- **Live GPS Routing & Voice Alerts:** Turn-by-turn OSRM navigation for motorcycles, cars, jeepneys, and trucks with English (PH) & Filipino/Tagalog voice alerts, plus one-tap handoff to Google Maps or Waze.
+- **Tight Account Security & Legal Compliance:** Email-only sign-in, Google OAuth 2.0 with login alerts, 6-digit Email OTP verification & password reset, DNS mail-domain checks, rate limiting, and built-in Privacy Policy (PH RA 10173) & Terms of Service.
+- **Installable PWA & Admin Dashboard:** Works full-screen on Android/iOS with offline caching, backed by an Admin Dashboard for live analytics, verified stations, PH Tuesday fuel advisories, and support tickets.
 
 ## Tech Stack
 - **Frontend:** React 18, Vite, Leaflet / React-Leaflet, `@react-oauth/google`, PWA (Service Worker + Web App Manifest)
