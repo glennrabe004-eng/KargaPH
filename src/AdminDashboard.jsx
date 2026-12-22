@@ -1028,7 +1028,10 @@ export default function AdminDashboard({
                       scrollWheelZoom={false}
                       className="kp-ad-minimap-leaflet"
                     >
-                      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                      <TileLayer
+                        url="https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
+                        subdomains={["0", "1", "2", "3"]}
+                      />
                       <MiniMapRecenter coords={resolvedMapPoint.coords} />
                       <Marker position={resolvedMapPoint.coords} icon={adminPinIcon} />
                     </MapContainer>

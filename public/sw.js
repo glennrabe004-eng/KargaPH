@@ -1,4 +1,4 @@
-const CACHE_NAME = "kargaph-pwa-v1";
+const CACHE_NAME = "kargaph-pwa-v2";
 const APP_SHELL = ["/", "/index.html", "/manifest.json", "/favicon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -44,7 +44,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for same-origin app assets
+  // Network-first for HTML page navigations so new deployments appear immediately
+  if (request.mode === "navigate" || url.pathname === "/" || url.pathname.endsWith(".html")) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for hashed same-origin static assets
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
