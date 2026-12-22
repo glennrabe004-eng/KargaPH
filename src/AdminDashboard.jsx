@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { MapContainer, TileLayer, Marker, useMap } from "react-leaflet";
+import L from "leaflet";
 import {
   IconGas,
   IconUsers,
   IconShieldCheck,
-  IconHelpCircle,
   IconRefresh,
   IconTrash,
   IconCheck,
@@ -11,6 +12,10 @@ import {
   IconSearch,
   IconTag,
   IconStar,
+  IconMapPin,
+  IconClock,
+  IconUser,
+  IconLocate,
 } from "./icons.jsx";
 import { STATION_AMENITIES } from "./HomepageTools.jsx";
 
@@ -21,6 +26,95 @@ function formatUptime(sec = 0) {
   return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
 }
 
+// Known Philippine city/area coordinates for the live mini-map
+const PH_AREA_COORDS = [
+  { match: "antipolo", coords: [14.5863, 121.1753], label: "Antipolo" },
+  { match: "makati", coords: [14.5547, 121.0244], label: "Makati" },
+  { match: "quezon", coords: [14.676, 121.0437], label: "Quezon City" },
+  { match: "manila", coords: [14.5995, 120.9842], label: "Manila" },
+  { match: "taguig", coords: [14.5176, 121.0509], label: "Taguig" },
+  { match: "pasig", coords: [14.5764, 121.0851], label: "Pasig" },
+  { match: "cebu", coords: [10.3157, 123.8854], label: "Cebu" },
+  { match: "davao", coords: [7.1907, 125.4553], label: "Davao" },
+  { match: "tagaytay", coords: [14.1153, 120.9621], label: "Tagaytay" },
+  { match: "baguio", coords: [16.4023, 120.596], label: "Baguio" },
+  { match: "cavite", coords: [14.4791, 120.897], label: "Cavite" },
+  { match: "laguna", coords: [14.2691, 121.4113], label: "Laguna" },
+  { match: "bulacan", coords: [14.7942, 120.8799], label: "Bulacan" },
+  { match: "rizal", coords: [14.6037, 121.3084], label: "Rizal" },
+  { match: "pampanga", coords: [15.0794, 120.62], label: "Pampanga" },
+  { match: "iloilo", coords: [10.7202, 122.5621], label: "Iloilo" },
+];
+
+function resolveAreaCoords(areaName = "") {
+  const lower = String(areaName || "").toLowerCase();
+  const hit = PH_AREA_COORDS.find((c) => lower.includes(c.match));
+  if (hit) return hit;
+  return { coords: [14.5863, 121.1753], label: (areaName || "Antipolo").split(",")[0].trim() || "Philippines" };
+}
+
+const adminPinIcon = L.divIcon({
+  className: "kp-ad-map-pin-wrap",
+  html: `<div class="kp-ad-map-pin"><span class="kp-ad-map-pin-pulse"></span><span class="kp-ad-map-pin-drop"></span><span class="kp-ad-map-pin-dot"></span></div>`,
+  iconSize: [34, 42],
+  iconAnchor: [17, 36],
+});
+
+function MiniMapRecenter({ coords }) {
+  const map = useMap();
+  useEffect(() => {
+    if (coords && coords.length === 2) {
+      map.setView(coords, 12, { animate: true });
+    }
+  }, [coords, map]);
+  return null;
+}
+
+// Crisp inline icons for sidebar & KPI cards matching the dashboard design
+const IconPulse = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+  </svg>
+);
+
+const IconTicket = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+    <path d="M13 5v2M13 17v2M13 11v2" />
+  </svg>
+);
+
+const IconMegaphone = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m3 11 18-5v12L3 14v-3z" />
+    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+  </svg>
+);
+
+const IconDatabase = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <ellipse cx="12" cy="5" rx="9" ry="3" />
+    <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+    <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+  </svg>
+);
+
+const IconMapNav = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+    <line x1="9" y1="3" x2="9" y2="18" />
+    <line x1="15" y1="6" x2="15" y2="21" />
+  </svg>
+);
+
+const IconMenu = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="3" y1="6" x2="21" y2="6" />
+    <line x1="3" y1="12" x2="21" y2="12" />
+    <line x1="3" y1="18" x2="21" y2="18" />
+  </svg>
+);
+
 export default function AdminDashboard({
   user,
   advisory,
@@ -30,8 +124,12 @@ export default function AdminDashboard({
   onBackToMap,
   onLogout,
 }) {
-  const [activeTab, setActiveTab] = useState("overview"); // "overview" | "tickets" | "users" | "advisory" | "community"
+  const [activeTab, setActiveTab] = useState("live"); // Default to Live Traffic matching dashboard design
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [focusedArea, setFocusedArea] = useState("");
+
   const [stats, setStats] = useState({
     totalUsers: 0,
     googleUsers: 0,
@@ -103,7 +201,7 @@ export default function AdminDashboard({
   const [annMessage, setAnnMessage] = useState(announcement?.message || "");
   const [savingAnnouncement, setSavingAnnouncement] = useState(false);
 
-  // Community moderation data (fuel price reports & station ratings/amenities)
+  // Community moderation data
   const [communityPrices, setCommunityPrices] = useState({});
   const [communityRatings, setCommunityRatings] = useState({});
   const [communityAmenities, setCommunityAmenities] = useState({});
@@ -149,7 +247,7 @@ export default function AdminDashboard({
       }
     } catch {}
 
-    // Static hosting local fallback
+    // Local fallback
     try {
       const localUsers = JSON.parse(localStorage.getItem("gf_local_users") || "[]");
       const allTickets = [];
@@ -175,7 +273,7 @@ export default function AdminDashboard({
       });
       setSystemHealth({
         database: "Local Storage Mode",
-        emailAlerts: "Vercel Serverless",
+        emailAlerts: "Brevo / Serverless",
         googleOAuth: "Configured",
         uptimeSeconds: 0,
         nodeVersion: "Static",
@@ -188,7 +286,6 @@ export default function AdminDashboard({
     loadOverview();
   }, [loadOverview]);
 
-  // Auto-refresh live user traffic every 15s while Live Traffic tab is open
   useEffect(() => {
     if (!autoRefreshLive || activeTab !== "live") return;
     const timer = setInterval(() => {
@@ -488,889 +585,1153 @@ export default function AdminDashboard({
     showToast(`Exported ${filename}`);
   };
 
+  const effectiveSearch = (globalSearch || userSearch).trim().toLowerCase();
+
+  const filteredOnlineUsers = useMemo(() => {
+    const list = liveAnalytics.onlineUsers || [];
+    if (!effectiveSearch) return list;
+    return list.filter((ou) =>
+      `${ou.name || ""} ${ou.email || ""} ${ou.area || ""} ${ou.device || ""} ${ou.vehicle || ""}`
+        .toLowerCase()
+        .includes(effectiveSearch)
+    );
+  }, [liveAnalytics.onlineUsers, effectiveSearch]);
+
   const filteredUsers = users.filter((u) => {
-    const q = userSearch.toLowerCase();
+    if (!effectiveSearch) return true;
     return (
-      (u.name || "").toLowerCase().includes(q) ||
-      (u.email || "").toLowerCase().includes(q) ||
-      (u.provider || "").toLowerCase().includes(q)
+      (u.name || "").toLowerCase().includes(effectiveSearch) ||
+      (u.email || "").toLowerCase().includes(effectiveSearch) ||
+      (u.provider || "").toLowerCase().includes(effectiveSearch)
     );
   });
 
   const filteredTickets = tickets.filter((t) => {
-    if (ticketFilter === "all") return true;
-    return (t.status || "open") === ticketFilter;
+    const matchStatus = ticketFilter === "all" || (t.status || "open") === ticketFilter;
+    if (!matchStatus) return false;
+    if (!effectiveSearch) return true;
+    return `${t.id || ""} ${t.subject || ""} ${t.name || ""} ${t.email || ""} ${t.area || ""} ${t.message || ""}`
+      .toLowerCase()
+      .includes(effectiveSearch);
   });
 
   const totalTickets = stats.openTickets + stats.resolvedTickets;
   const resolutionRate = totalTickets > 0 ? Math.round((stats.resolvedTickets / totalTickets) * 100) : 100;
   const googlePct = stats.totalUsers > 0 ? Math.round((stats.googleUsers / stats.totalUsers) * 100) : 0;
-
   const priceEntries = Object.entries(communityPrices);
   const ratedStationIds = Array.from(
     new Set([...Object.keys(communityRatings), ...Object.keys(communityAmenities)])
   );
+  const communityCount = priceEntries.length + ratedStationIds.length;
+
+  const navItems = [
+    { id: "live", label: "Live Traffic", count: liveAnalytics.onlineNow, isLive: true },
+    { id: "overview", label: "Overview & Health", Icon: IconPulse },
+    { id: "tickets", label: "Support Tickets", Icon: IconTicket, count: tickets.length },
+    { id: "users", label: "Drivers", Icon: IconUsers, count: users.length },
+    { id: "stations", label: "Verified Stations", Icon: IconGas, count: customStations.length },
+    { id: "advisory", label: "Advisory & Broadcasts", Icon: IconMegaphone },
+    { id: "community", label: "Community Data", Icon: IconDatabase, count: communityCount },
+  ];
+
+  const currentNav = navItems.find((n) => n.id === activeTab) || navItems[0];
+  const topAreaObj = liveAnalytics.topAreas?.[0] || { area: "Antipolo, Rizal", c: liveAnalytics.onlineNow || 0 };
+  const activeMapArea = focusedArea || topAreaObj.area || "Antipolo, Rizal";
+  const resolvedMapPoint = resolveAreaCoords(activeMapArea);
+
+  const chartDays = liveAnalytics.last7Days || [];
+  const chartMax = Math.max(
+    4,
+    ...chartDays.map((d) => (d.visits || 0) + (d.routes || 0) + (d.searches || 0) + (d.logins || 0))
+  );
+  const chartStep = Math.ceil(chartMax / 4);
+  const yTicks = [chartStep * 4, chartStep * 3, chartStep * 2, chartStep, 0];
 
   return (
-    <div className="kp-admin-page">
-      {/* Top Bar */}
-      <header className="kp-admin-header">
-        <div className="kp-admin-brand">
-          <IconGas size={26} className="kp-brand-icon" />
-          <span className="kp-brand-title">
-            Karga<span className="kp-brand-accent">PH</span>
-          </span>
-          <span className="kp-admin-pill">
-            <IconShieldCheck size={13} /> Admin Dashboard
-          </span>
+    <div className="kp-ad-shell">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && <div className="kp-ad-sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
+
+      {/* Left Sidebar */}
+      <aside className={`kp-ad-sidebar ${sidebarOpen ? "open" : ""}`} aria-label="Admin Navigation">
+        <div className="kp-ad-sidebar-top">
+          <div className="kp-ad-brand">
+            <IconGas size={22} className="kp-brand-icon" />
+            <span className="kp-ad-brand-text">
+              Karga<span className="kp-brand-accent">PH</span>
+            </span>
+            <span className="kp-ad-role-pill">ADMIN</span>
+          </div>
         </div>
 
-        <div className="kp-admin-header-actions">
-          <button type="button" className="kp-admin-btn-secondary" onClick={loadOverview} disabled={loading}>
-            <IconRefresh size={15} className={loading ? "kp-spin" : ""} />
-            <span>Refresh</span>
+        <nav className="kp-ad-nav">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            const ItemIcon = item.Icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`kp-ad-nav-item ${isActive ? "active" : ""}`}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setSidebarOpen(false);
+                }}
+              >
+                <span className="kp-ad-nav-left">
+                  {item.isLive ? (
+                    <span className={`kp-ad-live-indicator ${isActive ? "amber" : ""}`} />
+                  ) : (
+                    ItemIcon && <ItemIcon size={16} />
+                  )}
+                  <span>{item.label}</span>
+                </span>
+                {typeof item.count === "number" && (
+                  <span className={`kp-ad-nav-count ${isActive ? "active" : ""}`}>({item.count})</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="kp-ad-sidebar-footer">
+          <button type="button" className="kp-ad-foot-link" onClick={onBackToMap}>
+            <IconMapNav size={16} />
+            <span>Back to Driver Map</span>
           </button>
-          <button type="button" className="kp-admin-btn-primary" onClick={onBackToMap}>
-            ← Back to Driver Map
-          </button>
-          <button type="button" className="kp-logout-btn" onClick={onLogout}>
-            <IconLogout size={15} />
+          <button type="button" className="kp-ad-foot-link" onClick={onLogout}>
+            <IconLogout size={16} />
             <span>Logout</span>
           </button>
+
+          <div className="kp-ad-profile-chip" title={user?.email || "Admin"}>
+            <span className="kp-ad-profile-left">
+              <span className="kp-ad-profile-avatar">
+                <IconUser size={14} />
+              </span>
+              <span className="kp-ad-profile-label">Admin Profile</span>
+            </span>
+            <span className="kp-ad-online-dot" />
+          </div>
         </div>
-      </header>
+      </aside>
 
-      <main className="kp-admin-main">
-        {notice && (
-          <div className="kp-support-success" role="status">
-            <IconCheck size={15} /> {notice}
-          </div>
-        )}
-
-        {/* Stats Grid */}
-        <section className="kp-admin-stats-grid">
-          <div className="kp-admin-stat-card kp-stat-live-card" onClick={() => setActiveTab("live")} role="button" tabIndex={0}>
-            <span className="kp-admin-stat-label kp-live-label">
-              <span className="kp-live-dot" /> Online Right Now
-            </span>
-            <span className="kp-admin-stat-val kp-green-text">{liveAnalytics.onlineNow}</span>
-            <span className="kp-admin-stat-sub">
-              {liveAnalytics.navigatingNow} navigating · {liveAnalytics.active24hCount} active (24h)
-            </span>
-          </div>
-          <div className="kp-admin-stat-card">
-            <span className="kp-admin-stat-label">Registered Drivers</span>
-            <span className="kp-admin-stat-val">{stats.totalUsers}</span>
-            <span className="kp-admin-stat-sub">+{stats.newUsers7d} in last 7 days</span>
-          </div>
-          <div className="kp-admin-stat-card">
-            <span className="kp-admin-stat-label">Today&apos;s Activity</span>
-            <span className="kp-admin-stat-val kp-amber-text">{liveAnalytics.todayRoutes}</span>
-            <span className="kp-admin-stat-sub">
-              routes · {liveAnalytics.todaySearches} searches · {liveAnalytics.todayLogins} logins
-            </span>
-          </div>
-          <div className="kp-admin-stat-card">
-            <span className="kp-admin-stat-label">Support Tickets</span>
-            <span className="kp-admin-stat-val">{stats.openTickets}</span>
-            <span className="kp-admin-stat-sub">open · {stats.resolvedTickets} resolved ({resolutionRate}%)</span>
-          </div>
-        </section>
-
-        {/* Navigation Tabs */}
-        <div className="kp-admin-tabs-bar" role="tablist">
-          {[
-            { id: "live", label: `🟢 Live Traffic (${liveAnalytics.onlineNow})` },
-            { id: "overview", label: "Overview & Health" },
-            { id: "tickets", label: `Support Tickets (${tickets.length})` },
-            { id: "users", label: `Drivers (${users.length})` },
-            { id: "stations", label: `Verified Stations (${customStations.length})` },
-            { id: "advisory", label: "Advisory & Broadcasts" },
-            { id: "community", label: `Community Data (${priceEntries.length + ratedStationIds.length})` },
-          ].map((t) => (
+      {/* Main Content Area */}
+      <div className="kp-ad-content-wrap">
+        {/* Top Header Bar */}
+        <header className="kp-ad-topbar">
+          <div className="kp-ad-topbar-left">
             <button
-              key={t.id}
               type="button"
-              role="tab"
-              aria-selected={activeTab === t.id}
-              className={`kp-hub-tab ${activeTab === t.id ? "active" : ""}`}
-              onClick={() => setActiveTab(t.id)}
+              className="kp-ad-mobile-menu-btn"
+              onClick={() => setSidebarOpen((o) => !o)}
+              aria-label="Toggle admin menu"
             >
-              <span>{t.label}</span>
+              <IconMenu size={20} />
             </button>
-          ))}
-        </div>
+            <div>
+              <div className="kp-ad-page-title-row">
+                <h1 className="kp-ad-page-title">{currentNav.label}</h1>
+                {activeTab === "live" && (
+                  <span className="kp-ad-live-pill">
+                    <span className="kp-ad-online-dot" /> Live Now
+                  </span>
+                )}
+              </div>
+              <div className="kp-ad-breadcrumb">
+                Dashboard <span className="kp-ad-crumb-sep">/</span> {currentNav.label}
+              </div>
+            </div>
+          </div>
 
-        {/* TAB: LIVE TRAFFIC & USAGE ANALYTICS */}
-        {activeTab === "live" && (
-          <div className="kp-admin-overview-grid">
-            {/* Live Active Users Right Now */}
-            <section className="kp-admin-panel kp-admin-span-2">
-              <div className="kp-admin-panel-head">
-                <div>
-                  <h2 className="kp-admin-panel-title kp-live-label">
-                    <span className="kp-live-dot" /> Live Drivers Online Now ({liveAnalytics.onlineNow})
-                  </h2>
-                  <p className="kp-profile-subtitle">
-                    Drivers active in the last 3 minutes · {liveAnalytics.active24hCount} unique active in last 24 hours
-                  </p>
-                </div>
-                <label className="kp-roundtrip-toggle">
-                  <input
-                    type="checkbox"
-                    checked={autoRefreshLive}
-                    onChange={(e) => setAutoRefreshLive(e.target.checked)}
-                  />
-                  <span>Auto-refresh (15s)</span>
-                </label>
+          <div className="kp-ad-search-box">
+            <IconSearch size={15} className="kp-ad-search-icon" />
+            <input
+              type="text"
+              placeholder="Search drivers, areas, tickets, vehicles..."
+              value={globalSearch}
+              onChange={(e) => setGlobalSearch(e.target.value)}
+              aria-label="Search admin dashboard"
+            />
+          </div>
+
+          <div className="kp-ad-topbar-right">
+            <label className="kp-ad-switch-wrap" title="Auto-refresh Live Traffic every 15 seconds">
+              <input
+                type="checkbox"
+                checked={autoRefreshLive}
+                onChange={(e) => setAutoRefreshLive(e.target.checked)}
+              />
+              <span className="kp-ad-switch-track">
+                <span className="kp-ad-switch-thumb" />
+              </span>
+              <span className="kp-ad-switch-label">Auto-refresh (15s)</span>
+            </label>
+
+            <button type="button" className="kp-ad-btn-outline" onClick={loadOverview} disabled={loading}>
+              <IconRefresh size={14} className={loading ? "kp-spin" : ""} />
+              <span>Refresh</span>
+            </button>
+
+            <button type="button" className="kp-ad-btn-amber" onClick={onBackToMap}>
+              &larr; Back to Driver Map
+            </button>
+          </div>
+        </header>
+
+        <main className="kp-ad-main">
+          {notice && (
+            <div className="kp-support-success" role="status">
+              <IconCheck size={15} /> {notice}
+            </div>
+          )}
+
+          {/* 4-Card KPI Metric Row */}
+          <section className="kp-ad-kpi-grid">
+            <div
+              className="kp-ad-kpi-card kp-ad-kpi-clickable"
+              onClick={() => setActiveTab("live")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="kp-ad-kpi-head">
+                <span className="kp-ad-kpi-label">Online Right Now</span>
+                <span className="kp-ad-kpi-live-badge">
+                  <span className="kp-ad-online-dot" /> LIVE NOW
+                </span>
+              </div>
+              <div className="kp-ad-kpi-val-row">
+                <span className="kp-ad-kpi-val kp-ad-green">{liveAnalytics.onlineNow}</span>
+                <span className="kp-ad-kpi-green-dot" />
+              </div>
+              <div className="kp-ad-kpi-sub">
+                {liveAnalytics.navigatingNow} navigating · {liveAnalytics.active24hCount} active (24h)
+              </div>
+            </div>
+
+            <div
+              className="kp-ad-kpi-card kp-ad-kpi-clickable"
+              onClick={() => setActiveTab("users")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="kp-ad-kpi-head">
+                <span className="kp-ad-kpi-label">Registered Drivers</span>
+                <span className="kp-ad-kpi-icon"><IconUsers size={18} /></span>
+              </div>
+              <div className="kp-ad-kpi-val">{stats.totalUsers}</div>
+              <div className="kp-ad-kpi-sub">+{stats.newUsers7d} in last 7 days</div>
+            </div>
+
+            <div className="kp-ad-kpi-card">
+              <div className="kp-ad-kpi-head">
+                <span className="kp-ad-kpi-label">Today&apos;s Activity</span>
+                <span className="kp-ad-kpi-icon"><IconPulse size={18} /></span>
+              </div>
+              <div className="kp-ad-kpi-val kp-ad-amber">{liveAnalytics.todayRoutes}</div>
+              <div className="kp-ad-kpi-sub">
+                {liveAnalytics.todayRoutes} routes · {liveAnalytics.todaySearches} searches · {liveAnalytics.todayLogins} logins
+              </div>
+            </div>
+
+            <div
+              className="kp-ad-kpi-card kp-ad-kpi-clickable"
+              onClick={() => setActiveTab("tickets")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="kp-ad-kpi-head">
+                <span className="kp-ad-kpi-label">Support Tickets</span>
+                <span className="kp-ad-kpi-icon"><IconTicket size={18} /></span>
+              </div>
+              <div className="kp-ad-kpi-val">{stats.openTickets}</div>
+              <div className="kp-ad-kpi-sub">
+                {stats.openTickets} open · {stats.resolvedTickets} resolved ({resolutionRate}%)
+              </div>
+            </div>
+          </section>
+
+          {/* TAB: LIVE TRAFFIC (Exact 2-Column Bento Match) */}
+          {activeTab === "live" && (
+            <div className="kp-ad-bento-grid">
+              {/* Left Column */}
+              <div className="kp-ad-bento-left">
+                {/* Live Drivers Online Now Table Card */}
+                <section className="kp-ad-card">
+                  <div className="kp-ad-card-head">
+                    <div>
+                      <h2 className="kp-ad-card-title">
+                        Live Drivers Online Now ({filteredOnlineUsers.length})
+                      </h2>
+                      <p className="kp-ad-card-sub">
+                        Drivers active in the last 3 minutes · {liveAnalytics.active24hCount} unique active in last 24 hours
+                      </p>
+                    </div>
+                  </div>
+
+                  {filteredOnlineUsers.length === 0 ? (
+                    <div className="kp-ad-empty-table">No active drivers online in the last 3 minutes.</div>
+                  ) : (
+                    <div className="kp-ad-table-wrap">
+                      <table className="kp-ad-table">
+                        <thead>
+                          <tr>
+                            <th>DRIVER</th>
+                            <th>STATUS</th>
+                            <th>DEVICE &amp; VEHICLE</th>
+                            <th>AREA</th>
+                            <th>LAST ACTIVE</th>
+                            <th>ACTION</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredOnlineUsers.map((ou) => {
+                            const secAgo = Math.max(
+                              1,
+                              Math.round((Date.now() - new Date(ou.last_seen_at).getTime()) / 1000)
+                            );
+                            const seenLabel = secAgo < 60 ? `${secAgo}s ago` : `${Math.floor(secAgo / 60)}m ago`;
+                            const initial = (ou.name || "K").trim().charAt(0).toUpperCase();
+                            return (
+                              <tr key={ou.client_id}>
+                                <td>
+                                  <div className="kp-ad-driver-cell">
+                                    <span className="kp-ad-driver-avatar">{initial}</span>
+                                    <div>
+                                      <div className="kp-ad-driver-name">{ou.name || "Driver"}</div>
+                                      <div className="kp-ad-driver-email">{ou.email || "Guest"}</div>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td>
+                                  <span className={`kp-ad-status-pill ${ou.is_navigating ? "nav" : "online"}`}>
+                                    <span className="kp-ad-online-dot" />
+                                    {ou.is_navigating ? "Navigating" : "Online"}
+                                  </span>
+                                </td>
+                                <td>
+                                  <div className="kp-ad-device-pills">
+                                    <span className="kp-ad-tag-dark">
+                                      {ou.device || "Desktop"} · {ou.browser || "Browser"}
+                                    </span>
+                                    <span className="kp-ad-tag-amber">
+                                      {(ou.vehicle || "car").toUpperCase()}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td>
+                                  <span className="kp-ad-icon-text">
+                                    <IconMapPin size={13} />
+                                    <span>{ou.area || "Philippines"}</span>
+                                  </span>
+                                </td>
+                                <td>
+                                  <span className="kp-ad-icon-text muted">
+                                    <IconClock size={13} />
+                                    <span>Active {seenLabel}</span>
+                                  </span>
+                                </td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="kp-ad-locate-btn"
+                                    onClick={() => {
+                                      setFocusedArea(ou.area || "Antipolo, Rizal");
+                                      showToast(`Located ${ou.name || "Driver"} in ${ou.area || "Philippines"}`);
+                                    }}
+                                  >
+                                    <IconLocate size={13} />
+                                    <span>Locate</span>
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
+                {/* 7-Day Usage & Traffic Trend (PHT) Chart Card */}
+                <section className="kp-ad-card">
+                  <div className="kp-ad-card-head">
+                    <div>
+                      <h2 className="kp-ad-card-title">7-Day Usage &amp; Traffic Trend (PHT)</h2>
+                      <p className="kp-ad-card-sub">
+                        Daily activity pings, routes planned, city searches, and logins
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="kp-ad-chart-shell">
+                    <div className="kp-ad-chart-yaxis">
+                      {yTicks.map((t) => (
+                        <span key={t}>{t}</span>
+                      ))}
+                    </div>
+                    <div className="kp-ad-chart-plot">
+                      <div className="kp-ad-chart-gridlines">
+                        {yTicks.map((t) => (
+                          <div key={t} className="kp-ad-chart-gridline" />
+                        ))}
+                      </div>
+                      <div className="kp-ad-chart-bars">
+                        {chartDays.map((d) => {
+                          const total =
+                            (d.visits || 0) + (d.routes || 0) + (d.searches || 0) + (d.logins || 0);
+                          const pct = total > 0 ? Math.max(8, Math.round((total / (chartStep * 4)) * 100)) : 0;
+                          return (
+                            <div
+                              key={d.day}
+                              className="kp-ad-bar-col"
+                              title={`${d.label}: ${total} events (${d.logins} logins, ${d.routes} routes, ${d.searches} searches)`}
+                            >
+                              <div className="kp-ad-bar-stage">
+                                <span className="kp-ad-bar-num">{total}</span>
+                                {total > 0 && (
+                                  <div className="kp-ad-bar-rect" style={{ height: `${pct}%` }} />
+                                )}
+                              </div>
+                              <span className="kp-ad-bar-date">{d.label}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </section>
               </div>
 
-              {liveAnalytics.onlineUsers.length === 0 ? (
-                <div className="kp-fuel-log-empty">No other drivers online in the last 3 minutes.</div>
-              ) : (
-                <div className="kp-admin-list">
-                  {liveAnalytics.onlineUsers.map((ou) => {
-                    const secAgo = Math.max(1, Math.round((Date.now() - new Date(ou.last_seen_at).getTime()) / 1000));
-                    const seenLabel = secAgo < 60 ? `${secAgo}s ago` : `${Math.floor(secAgo / 60)}m ago`;
-                    return (
-                      <div key={ou.client_id} className="kp-admin-user-row">
-                        <div className="kp-admin-user-info">
-                          <div className="kp-admin-user-name-row">
-                            <span className={`kp-security-badge ${ou.is_navigating ? "warn" : "ok"}`}>
-                              {ou.is_navigating ? "Navigating" : "Online"}
-                            </span>
-                            <strong>{ou.name || "Driver"}</strong>
-                            <span className="kp-amenity-badge">{ou.device} · {ou.browser}</span>
-                            <span className="kp-amenity-badge">{(ou.vehicle || "car").toUpperCase()}</span>
+              {/* Right Column */}
+              <div className="kp-ad-bento-right">
+                {/* Top Active Areas / Cities (24h) with Dark Mini-Map */}
+                <section className="kp-ad-card">
+                  <h2 className="kp-ad-card-title" style={{ marginBottom: 12 }}>
+                    Top Active Areas / Cities (24h)
+                  </h2>
+
+                  <div className="kp-ad-top-area-row">
+                    <span className="kp-ad-top-area-name">{activeMapArea}</span>
+                    <span className="kp-ad-driver-count-pill">
+                      {topAreaObj.c || liveAnalytics.onlineNow || 1} driver
+                      {(topAreaObj.c || liveAnalytics.onlineNow || 1) === 1 ? "" : "s"}
+                    </span>
+                  </div>
+
+                  <div className="kp-ad-minimap-box">
+                    <MapContainer
+                      center={resolvedMapPoint.coords}
+                      zoom={12}
+                      zoomControl={false}
+                      attributionControl={false}
+                      scrollWheelZoom={false}
+                      className="kp-ad-minimap-leaflet"
+                    >
+                      <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" />
+                      <MiniMapRecenter coords={resolvedMapPoint.coords} />
+                      <Marker position={resolvedMapPoint.coords} icon={adminPinIcon} />
+                    </MapContainer>
+                    <div className="kp-ad-minimap-label">{resolvedMapPoint.label}</div>
+                  </div>
+
+                  {liveAnalytics.topAreas?.length > 1 && (
+                    <div className="kp-ad-extra-areas">
+                      {liveAnalytics.topAreas.slice(1, 5).map((a) => (
+                        <button
+                          key={a.area}
+                          type="button"
+                          className="kp-ad-extra-area-row"
+                          onClick={() => setFocusedArea(a.area)}
+                        >
+                          <span>{a.area}</span>
+                          <span className="kp-ad-driver-count-pill">
+                            {a.c} driver{a.c === 1 ? "" : "s"}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Devices & Vehicles (24h) Card */}
+                <section className="kp-ad-card">
+                  <h2 className="kp-ad-card-title" style={{ marginBottom: 16 }}>
+                    Devices &amp; Vehicles (24h)
+                  </h2>
+
+                  <div className="kp-ad-progress-list">
+                    {(liveAnalytics.deviceBreakdown?.length > 0
+                      ? liveAnalytics.deviceBreakdown
+                      : [{ device: "Desktop", c: liveAnalytics.active24hCount || 0 }]
+                    ).map((dev) => {
+                      const total = Math.max(1, liveAnalytics.active24hCount);
+                      const pct = dev.c > 0 ? Math.round((dev.c / total) * 100) : 0;
+                      return (
+                        <div key={dev.device} className="kp-ad-prog-item">
+                          <div className="kp-ad-prog-head">
+                            <span>{dev.device}</span>
+                            <strong>{dev.c} ({pct}%)</strong>
                           </div>
-                          <div className="kp-admin-meta">
-                            {ou.email || "Guest"} · Area: <strong>{ou.area || "Philippines"}</strong>
+                          <div className="kp-ad-prog-track">
+                            <div
+                              className={`kp-ad-prog-fill ${dev.device === "Mobile" ? "green" : "cyan"}`}
+                              style={{ width: `${Math.max(pct, dev.c > 0 ? 8 : 0)}%` }}
+                            />
                           </div>
                         </div>
-                        <span className="kp-admin-meta">Active {seenLabel}</span>
+                      );
+                    })}
+
+                    {(liveAnalytics.vehicleBreakdown?.length > 0
+                      ? liveAnalytics.vehicleBreakdown
+                      : [{ vehicle: "car", c: liveAnalytics.active24hCount || 0 }]
+                    ).map((v) => {
+                      const total = Math.max(1, liveAnalytics.active24hCount);
+                      const pct = v.c > 0 ? Math.round((v.c / total) * 100) : 0;
+                      return (
+                        <div key={v.vehicle} className="kp-ad-prog-item">
+                          <div className="kp-ad-prog-head">
+                            <span>Vehicle: {v.vehicle}</span>
+                            <strong>{v.c} ({pct}%)</strong>
+                          </div>
+                          <div className="kp-ad-prog-track">
+                            <div
+                              className="kp-ad-prog-fill amber"
+                              style={{ width: `${Math.max(pct, v.c > 0 ? 8 : 0)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+            </div>
+          )}
+
+          {/* TAB: OVERVIEW & SYSTEM HEALTH */}
+          {activeTab === "overview" && (
+            <div className="kp-admin-overview-grid">
+              <section className="kp-ad-card">
+                <div className="kp-admin-panel-head">
+                  <h2 className="kp-ad-card-title">Driver &amp; Support Analytics</h2>
+                  <div className="kp-admin-filter-group">
+                    <button type="button" className="kp-ad-btn-outline" onClick={() => exportCsv("users")}>
+                      Export Drivers CSV
+                    </button>
+                    <button type="button" className="kp-ad-btn-outline" onClick={() => exportCsv("tickets")}>
+                      Export Tickets CSV
+                    </button>
+                  </div>
+                </div>
+
+                <div className="kp-ad-progress-list" style={{ marginTop: 14 }}>
+                  <div className="kp-ad-prog-item">
+                    <div className="kp-ad-prog-head">
+                      <span>Google Sign-In Drivers</span>
+                      <strong>{stats.googleUsers} ({googlePct}%)</strong>
+                    </div>
+                    <div className="kp-ad-prog-track">
+                      <div className="kp-ad-prog-fill amber" style={{ width: `${googlePct}%` }} />
+                    </div>
+                  </div>
+                  <div className="kp-ad-prog-item">
+                    <div className="kp-ad-prog-head">
+                      <span>Password Accounts</span>
+                      <strong>{stats.localUsers} ({stats.totalUsers > 0 ? 100 - googlePct : 0}%)</strong>
+                    </div>
+                    <div className="kp-ad-prog-track">
+                      <div className="kp-ad-prog-fill cyan" style={{ width: `${stats.totalUsers > 0 ? 100 - googlePct : 0}%` }} />
+                    </div>
+                  </div>
+                  <div className="kp-ad-prog-item">
+                    <div className="kp-ad-prog-head">
+                      <span>Support Ticket Resolution Rate</span>
+                      <strong>{resolutionRate}% ({stats.resolvedTickets}/{totalTickets})</strong>
+                    </div>
+                    <div className="kp-ad-prog-track">
+                      <div className="kp-ad-prog-fill green" style={{ width: `${resolutionRate}%` }} />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="kp-ad-card">
+                <h2 className="kp-ad-card-title" style={{ marginBottom: 14 }}>System Health &amp; Status</h2>
+                <div className="kp-health-grid">
+                  <div className="kp-health-item">
+                    <span className="kp-admin-meta">Database</span>
+                    <span className="kp-security-badge ok">{systemHealth.database}</span>
+                  </div>
+                  <div className="kp-health-item">
+                    <span className="kp-admin-meta">Email Notifications</span>
+                    <span className={`kp-security-badge ${systemHealth.emailAlerts.includes("Not") ? "warn" : "ok"}`}>
+                      {systemHealth.emailAlerts}
+                    </span>
+                  </div>
+                  <div className="kp-health-item">
+                    <span className="kp-admin-meta">Google OAuth 2.0</span>
+                    <span className="kp-security-badge ok">{systemHealth.googleOAuth}</span>
+                  </div>
+                  <div className="kp-health-item">
+                    <span className="kp-admin-meta">Server Uptime</span>
+                    <strong>{formatUptime(systemHealth.uptimeSeconds)} {systemHealth.nodeVersion ? `(${systemHealth.nodeVersion})` : ""}</strong>
+                  </div>
+                </div>
+              </section>
+
+              <section className="kp-ad-card kp-admin-span-2">
+                <h2 className="kp-ad-card-title" style={{ marginBottom: 12 }}>Admin Audit &amp; Activity Log</h2>
+                {auditLogs.length === 0 ? (
+                  <div className="kp-ad-empty-table">No admin actions recorded yet. Actions you take will appear here.</div>
+                ) : (
+                  <div className="kp-admin-list">
+                    {auditLogs.slice(0, 12).map((log) => (
+                      <div key={log.id} className="kp-activity-item">
+                        <div>
+                          <div className="kp-activity-title">
+                            <strong>{log.action}</strong> — {log.details}
+                          </div>
+                          <div className="kp-activity-meta">
+                            By {log.admin_name} ·{" "}
+                            {new Date(log.created_at).toLocaleString("en-PH", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </div>
+                        </div>
+                        <span className="kp-ad-tag-amber">AUDIT</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {/* TAB: SUPPORT TICKETS */}
+          {activeTab === "tickets" && (
+            <section className="kp-ad-card">
+              <div className="kp-admin-panel-head">
+                <h2 className="kp-ad-card-title">Driver Problem Reports</h2>
+                <div className="kp-admin-filter-group">
+                  {["all", "open", "resolved"].map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      className={`kp-filter-chip ${ticketFilter === f ? "active" : ""}`}
+                      onClick={() => setTicketFilter(f)}
+                    >
+                      {f.charAt(0).toUpperCase() + f.slice(1)}
+                    </button>
+                  ))}
+                  <button type="button" className="kp-ad-btn-outline" onClick={() => exportCsv("tickets")}>
+                    Export CSV
+                  </button>
+                </div>
+              </div>
+
+              {filteredTickets.length === 0 ? (
+                <div className="kp-ad-empty-table">No support tickets in this view.</div>
+              ) : (
+                <div className="kp-admin-list">
+                  {filteredTickets.map((t) => {
+                    const isResolved = t.status === "resolved";
+                    return (
+                      <article key={t.id} className="kp-admin-ticket-card">
+                        <div className="kp-admin-ticket-top">
+                          <div className="kp-admin-ticket-title-row">
+                            <span className={`kp-security-badge ${isResolved ? "ok" : "warn"}`}>
+                              {isResolved ? "Resolved" : "Open"}
+                            </span>
+                            <strong>{t.id}</strong>
+                            <span>·</span>
+                            <span className="kp-admin-ticket-subject">{t.subject}</span>
+                          </div>
+                          <span className="kp-admin-meta">
+                            {new Date(t.created_at || t.createdAt).toLocaleString("en-PH", {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </span>
+                        </div>
+
+                        <div className="kp-admin-meta">
+                          Category: <strong>{t.category}</strong> · From: <strong>{t.name || "Driver"}</strong>
+                          {t.email ? ` (${t.email})` : ""} {t.area ? `· Area: ${t.area}` : ""}
+                        </div>
+
+                        <p className="kp-admin-ticket-msg">{t.message}</p>
+
+                        <div className="kp-admin-ticket-actions">
+                          <button
+                            type="button"
+                            className="kp-ad-btn-outline"
+                            onClick={() => handleToggleTicketStatus(t)}
+                          >
+                            <IconCheck size={14} />
+                            <span>{isResolved ? "Reopen" : "Mark Resolved"}</span>
+                          </button>
+                          {t.email && (
+                            <button
+                              type="button"
+                              className="kp-ad-btn-outline"
+                              onClick={() => {
+                                setReplyTicketId(replyTicketId === t.id ? null : t.id);
+                                setReplyMessage("");
+                              }}
+                            >
+                              {replyTicketId === t.id ? "Close Reply" : "Send Email Reply"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="kp-fuel-log-del"
+                            onClick={() => handleDeleteTicket(t.id)}
+                            title="Delete ticket"
+                          >
+                            <IconTrash size={15} />
+                          </button>
+                        </div>
+
+                        {replyTicketId === t.id && (
+                          <div className="kp-admin-reply-box">
+                            <textarea
+                              className="kp-profile-textarea"
+                              rows={2}
+                              placeholder={`Write a direct email reply to ${t.email}...`}
+                              value={replyMessage}
+                              onChange={(e) => setReplyMessage(e.target.value)}
+                            />
+                            <div className="kp-admin-reply-actions">
+                              <button
+                                type="button"
+                                className="kp-profile-btn-save"
+                                disabled={sendingReply || !replyMessage.trim()}
+                                onClick={() => handleSendTicketReply(t)}
+                              >
+                                {sendingReply ? "Sending..." : "Send Reply & Resolve"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* TAB: REGISTERED DRIVERS */}
+          {activeTab === "users" && (
+            <section className="kp-ad-card">
+              <div className="kp-admin-panel-head">
+                <h2 className="kp-ad-card-title">Registered Accounts ({filteredUsers.length})</h2>
+                <div className="kp-admin-filter-group">
+                  <div className="kp-input-field kp-admin-search">
+                    <IconSearch size={15} className="kp-field-icon" />
+                    <input
+                      type="text"
+                      placeholder="Filter driver name or email..."
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                    />
+                  </div>
+                  <button type="button" className="kp-ad-btn-outline" onClick={() => exportCsv("users")}>
+                    Export CSV
+                  </button>
+                </div>
+              </div>
+
+              {filteredUsers.length === 0 ? (
+                <div className="kp-ad-empty-table">No matching accounts found.</div>
+              ) : (
+                <div className="kp-admin-list">
+                  {filteredUsers.map((u) => {
+                    const isSelf = u.id === user.id;
+                    return (
+                      <div key={u.id} className="kp-admin-user-row">
+                        <div className="kp-admin-user-info">
+                          <div className="kp-admin-user-name-row">
+                            <strong>{u.name}</strong>
+                            <span className={`kp-security-badge ${u.role === "admin" ? "warn" : "ok"}`}>
+                              {(u.role || "user").toUpperCase()}
+                            </span>
+                            <span className="kp-ad-tag-dark">{(u.provider || "local").toUpperCase()}</span>
+                          </div>
+                          <div className="kp-admin-meta">
+                            {u.email || "No email"}
+                            {typeof u.active_sessions === "number" ? ` · ${u.active_sessions} active session(s)` : ""}
+                            {typeof u.favorites_count === "number" ? ` · ${u.favorites_count} saved station(s)` : ""}
+                            {u.created_at ? ` · Joined ${new Date(u.created_at).toLocaleDateString("en-PH")}` : ""}
+                          </div>
+                        </div>
+                        <div className="kp-admin-user-actions">
+                          {!isSelf && (
+                            <>
+                              <button
+                                type="button"
+                                className="kp-ad-btn-outline"
+                                onClick={() => handleToggleUserRole(u)}
+                              >
+                                {u.role === "admin" ? "Set User" : "Make Admin"}
+                              </button>
+                              <button
+                                type="button"
+                                className="kp-ad-btn-outline"
+                                onClick={() => handleForceLogoutUser(u)}
+                                title="Revoke all active login sessions for this user"
+                              >
+                                Force Logout
+                              </button>
+                              <button
+                                type="button"
+                                className="kp-fuel-log-del"
+                                onClick={() => handleDeleteUser(u)}
+                                title={`Delete ${u.name}`}
+                              >
+                                <IconTrash size={15} />
+                              </button>
+                            </>
+                          )}
+                          {isSelf && <span className="kp-admin-meta">Current Admin</span>}
+                        </div>
                       </div>
                     );
                   })}
                 </div>
               )}
             </section>
+          )}
 
-            {/* 7-Day Usage Chart */}
-            <section className="kp-admin-panel kp-admin-span-2">
-              <h2 className="kp-admin-panel-title" style={{ marginBottom: 4 }}>7-Day Usage & Traffic Trend (PHT)</h2>
-              <p className="kp-profile-subtitle" style={{ marginBottom: 14 }}>
-                Daily activity pings, routes planned, city searches, and logins
-              </p>
-              <div className="kp-usage-chart">
-                {(() => {
-                  const maxVal = Math.max(
-                    1,
-                    ...liveAnalytics.last7Days.map((d) => d.visits + d.routes + d.searches + d.logins)
-                  );
-                  return liveAnalytics.last7Days.map((d) => {
-                    const total = d.visits + d.routes + d.searches + d.logins;
-                    const pct = Math.max(6, Math.round((total / maxVal) * 100));
-                    return (
-                      <div key={d.day} className="kp-chart-col" title={`${d.label}: ${total} events (${d.logins} logins, ${d.routes} routes, ${d.searches} searches)`}>
-                        <span className="kp-chart-val">{total}</span>
-                        <div className="kp-chart-bar-wrap">
-                          <div className="kp-chart-bar" style={{ height: `${pct}%` }} />
-                        </div>
-                        <span className="kp-chart-label">{d.label}</span>
-                      </div>
-                    );
-                  });
-                })()}
-              </div>
-            </section>
+          {/* TAB: VERIFIED STATIONS */}
+          {activeTab === "stations" && (
+            <div className="kp-admin-list" style={{ gap: 18 }}>
+              <section className="kp-ad-card">
+                <div className="kp-admin-panel-head">
+                  <div>
+                    <h2 className="kp-ad-card-title">Add Verified Gas / EV Station</h2>
+                    <p className="kp-ad-card-sub">
+                      Admin-verified stations appear live on the driver map with a Verified badge and official prices.
+                    </p>
+                  </div>
+                  <button type="button" className="kp-ad-btn-outline" onClick={handleUseMyCoords}>
+                    Use My Current GPS
+                  </button>
+                </div>
 
-            {/* Device & Vehicle Breakdown */}
-            <section className="kp-admin-panel">
-              <h2 className="kp-admin-panel-title" style={{ marginBottom: 12 }}>Devices & Vehicles (24h)</h2>
-              <div className="kp-analytics-bars">
-                {liveAnalytics.deviceBreakdown.length === 0 ? (
-                  <div className="kp-admin-meta">No device data yet.</div>
+                <form className="kp-profile-form" onSubmit={handleCreateStation}>
+                  <div className="kp-profile-fields-grid">
+                    <div className="kp-profile-field">
+                      <label htmlFor="st-name" className="kp-profile-label">Station Name</label>
+                      <input
+                        id="st-name"
+                        type="text"
+                        className="kp-profile-input"
+                        placeholder="e.g. Petron Sumulong Highway"
+                        value={stName}
+                        onChange={(e) => setStName(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="kp-profile-field">
+                      <label htmlFor="st-brand" className="kp-profile-label">Brand</label>
+                      <select id="st-brand" className="kp-profile-input" value={stBrand} onChange={(e) => setStBrand(e.target.value)}>
+                        {["Petron", "Shell", "Caltex", "Cleanfuel", "Phoenix", "Seaoil", "Unioil", "Total", "ACMobility EV", "Shell Recharge EV", "SM EV Charging", "Other"].map((b) => (
+                          <option key={b} value={b}>{b}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="kp-profile-field">
+                      <label htmlFor="st-addr" className="kp-profile-label">Address / Highway</label>
+                      <input
+                        id="st-addr"
+                        type="text"
+                        className="kp-profile-input"
+                        placeholder="e.g. Sumulong Hwy, Antipolo, Rizal"
+                        value={stAddr}
+                        onChange={(e) => setStAddr(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="kp-profile-field">
+                      <label htmlFor="st-hours" className="kp-profile-label">Operating Hours</label>
+                      <input
+                        id="st-hours"
+                        type="text"
+                        className="kp-profile-input"
+                        placeholder="24/7"
+                        value={stHours}
+                        onChange={(e) => setStHours(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="kp-profile-fields-grid">
+                    <div className="kp-profile-field">
+                      <label htmlFor="st-lat" className="kp-profile-label">Latitude</label>
+                      <input id="st-lat" type="number" step="0.000001" className="kp-profile-input" value={stLat} onChange={(e) => setStLat(e.target.value)} required />
+                    </div>
+                    <div className="kp-profile-field">
+                      <label htmlFor="st-lon" className="kp-profile-label">Longitude</label>
+                      <input id="st-lon" type="number" step="0.000001" className="kp-profile-input" value={stLon} onChange={(e) => setStLon(e.target.value)} required />
+                    </div>
+                    <div className="kp-profile-field">
+                      <label htmlFor="st-unleaded" className="kp-profile-label">Official Unleaded 91 (₱/L)</label>
+                      <input id="st-unleaded" type="number" step="0.05" className="kp-profile-input" placeholder="Optional, e.g. 58.90" value={stUnleaded} onChange={(e) => setStUnleaded(e.target.value)} />
+                    </div>
+                    <div className="kp-profile-field">
+                      <label htmlFor="st-diesel" className="kp-profile-label">Official Diesel (₱/L)</label>
+                      <input id="st-diesel" type="number" step="0.05" className="kp-profile-input" placeholder="Optional, e.g. 55.20" value={stDiesel} onChange={(e) => setStDiesel(e.target.value)} />
+                    </div>
+                  </div>
+
+                  <div className="kp-profile-actions">
+                    <span className="kp-profile-hint">Immediately synced to all drivers on the map.</span>
+                    <button type="submit" className="kp-profile-btn-save" disabled={savingStation}>
+                      {savingStation ? "Adding..." : "+ Add Verified Station"}
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <section className="kp-ad-card">
+                <h2 className="kp-ad-card-title" style={{ marginBottom: 12 }}>
+                  Published Verified Stations ({customStations.length})
+                </h2>
+                {customStations.length === 0 ? (
+                  <div className="kp-ad-empty-table">No custom verified stations added yet.</div>
                 ) : (
-                  liveAnalytics.deviceBreakdown.map((dev) => {
-                    const total = Math.max(1, liveAnalytics.active24hCount);
-                    const pct = Math.round((dev.c / total) * 100);
-                    return (
-                      <div key={dev.device} className="kp-bar-block">
-                        <div className="kp-bar-header">
-                          <span>{dev.device}</span>
-                          <strong>{dev.c} ({pct}%)</strong>
+                  <div className="kp-admin-list">
+                    {customStations.map((st) => (
+                      <div key={st.id} className="kp-admin-user-row">
+                        <div className="kp-admin-user-info">
+                          <div className="kp-admin-user-name-row">
+                            <strong>{st.name}</strong>
+                            <span className="kp-verified-badge">✓ Verified</span>
+                            <span className="kp-ad-tag-dark">{st.brand}</span>
+                            {st.unleaded_price && <span className="kp-price-tag">91: ₱{Number(st.unleaded_price).toFixed(2)}</span>}
+                            {st.diesel_price && <span className="kp-price-tag">Diesel: ₱{Number(st.diesel_price).toFixed(2)}</span>}
+                          </div>
+                          <div className="kp-admin-meta">
+                            {st.addr} · {st.hours} · ({Number(st.lat).toFixed(4)}, {Number(st.lon).toFixed(4)})
+                          </div>
                         </div>
-                        <div className="kp-bar-track">
-                          <div className={`kp-bar-fill ${dev.device === "Mobile" ? "green" : "blue"}`} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-                {liveAnalytics.vehicleBreakdown.map((v) => {
-                  const total = Math.max(1, liveAnalytics.active24hCount);
-                  const pct = Math.round((v.c / total) * 100);
-                  return (
-                    <div key={v.vehicle} className="kp-bar-block">
-                      <div className="kp-bar-header">
-                        <span>Vehicle: {v.vehicle}</span>
-                        <strong>{v.c} ({pct}%)</strong>
-                      </div>
-                      <div className="kp-bar-track">
-                        <div className="kp-bar-fill amber" style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Top Active Areas */}
-            <section className="kp-admin-panel">
-              <h2 className="kp-admin-panel-title" style={{ marginBottom: 12 }}>Top Active Areas / Cities (24h)</h2>
-              {liveAnalytics.topAreas.length === 0 ? (
-                <div className="kp-admin-meta">No location activity recorded yet.</div>
-              ) : (
-                <div className="kp-admin-list">
-                  {liveAnalytics.topAreas.map((a) => (
-                    <div key={a.area} className="kp-activity-item">
-                      <strong className="kp-activity-title">{a.area}</strong>
-                      <span className="kp-security-badge ok">{a.c} driver{a.c === 1 ? "" : "s"}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-        )}
-
-        {/* TAB 0: OVERVIEW & SYSTEM HEALTH */}
-        {activeTab === "overview" && (
-          <div className="kp-admin-overview-grid">
-            {/* Analytics Breakdown */}
-            <section className="kp-admin-panel">
-              <div className="kp-admin-panel-head">
-                <h2 className="kp-admin-panel-title">Driver & Support Analytics</h2>
-                <div className="kp-admin-filter-group">
-                  <button type="button" className="kp-admin-btn-secondary" onClick={() => exportCsv("users")}>
-                    Export Drivers CSV
-                  </button>
-                  <button type="button" className="kp-admin-btn-secondary" onClick={() => exportCsv("tickets")}>
-                    Export Tickets CSV
-                  </button>
-                </div>
-              </div>
-
-              <div className="kp-analytics-bars">
-                <div className="kp-bar-block">
-                  <div className="kp-bar-header">
-                    <span>Google Sign-In Drivers</span>
-                    <strong>{stats.googleUsers} ({googlePct}%)</strong>
-                  </div>
-                  <div className="kp-bar-track">
-                    <div className="kp-bar-fill amber" style={{ width: `${googlePct}%` }} />
-                  </div>
-                </div>
-
-                <div className="kp-bar-block">
-                  <div className="kp-bar-header">
-                    <span>Password Accounts</span>
-                    <strong>{stats.localUsers} ({stats.totalUsers > 0 ? 100 - googlePct : 0}%)</strong>
-                  </div>
-                  <div className="kp-bar-track">
-                    <div className="kp-bar-fill blue" style={{ width: `${stats.totalUsers > 0 ? 100 - googlePct : 0}%` }} />
-                  </div>
-                </div>
-
-                <div className="kp-bar-block">
-                  <div className="kp-bar-header">
-                    <span>Support Ticket Resolution Rate</span>
-                    <strong>{resolutionRate}% ({stats.resolvedTickets}/{totalTickets})</strong>
-                  </div>
-                  <div className="kp-bar-track">
-                    <div className="kp-bar-fill green" style={{ width: `${resolutionRate}%` }} />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* System Health */}
-            <section className="kp-admin-panel">
-              <h2 className="kp-admin-panel-title" style={{ marginBottom: 14 }}>System Health & Status</h2>
-              <div className="kp-health-grid">
-                <div className="kp-health-item">
-                  <span className="kp-admin-meta">Database</span>
-                  <span className="kp-security-badge ok">{systemHealth.database}</span>
-                </div>
-                <div className="kp-health-item">
-                  <span className="kp-admin-meta">Email Notifications</span>
-                  <span className={`kp-security-badge ${systemHealth.emailAlerts.includes("Not") ? "warn" : "ok"}`}>
-                    {systemHealth.emailAlerts}
-                  </span>
-                </div>
-                <div className="kp-health-item">
-                  <span className="kp-admin-meta">Google OAuth 2.0</span>
-                  <span className="kp-security-badge ok">{systemHealth.googleOAuth}</span>
-                </div>
-                <div className="kp-health-item">
-                  <span className="kp-admin-meta">Server Uptime</span>
-                  <strong>{formatUptime(systemHealth.uptimeSeconds)} {systemHealth.nodeVersion ? `(${systemHealth.nodeVersion})` : ""}</strong>
-                </div>
-              </div>
-            </section>
-
-            {/* Admin Audit Log */}
-            <section className="kp-admin-panel kp-admin-span-2">
-              <h2 className="kp-admin-panel-title" style={{ marginBottom: 12 }}>Admin Audit & Activity Log</h2>
-              {auditLogs.length === 0 ? (
-                <div className="kp-fuel-log-empty">No admin actions recorded yet. Actions you take will appear here.</div>
-              ) : (
-                <div className="kp-admin-list">
-                  {auditLogs.slice(0, 10).map((log) => (
-                    <div key={log.id} className="kp-activity-item">
-                      <div>
-                        <div className="kp-activity-title">
-                          <strong>{log.action}</strong> — {log.details}
-                        </div>
-                        <div className="kp-activity-meta">
-                          By {log.admin_name} ·{" "}
-                          {new Date(log.created_at).toLocaleString("en-PH", {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })}
-                        </div>
-                      </div>
-                      <span className="kp-amenity-badge">AUDIT</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-        )}
-
-        {/* TAB 1: SUPPORT TICKETS */}
-        {activeTab === "tickets" && (
-          <section className="kp-admin-panel">
-            <div className="kp-admin-panel-head">
-              <h2 className="kp-admin-panel-title">Driver Problem Reports</h2>
-              <div className="kp-admin-filter-group">
-                {["all", "open", "resolved"].map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    className={`kp-filter-chip ${ticketFilter === f ? "active" : ""}`}
-                    onClick={() => setTicketFilter(f)}
-                  >
-                    {f.charAt(0).toUpperCase() + f.slice(1)}
-                  </button>
-                ))}
-                <button type="button" className="kp-admin-btn-secondary" onClick={() => exportCsv("tickets")}>
-                  Export CSV
-                </button>
-              </div>
-            </div>
-
-            {filteredTickets.length === 0 ? (
-              <div className="kp-fuel-log-empty">No support tickets in this view.</div>
-            ) : (
-              <div className="kp-admin-list">
-                {filteredTickets.map((t) => {
-                  const isResolved = t.status === "resolved";
-                  return (
-                    <article key={t.id} className="kp-admin-ticket-card">
-                      <div className="kp-admin-ticket-top">
-                        <div className="kp-admin-ticket-title-row">
-                          <span className={`kp-security-badge ${isResolved ? "ok" : "warn"}`}>
-                            {isResolved ? "Resolved" : "Open"}
-                          </span>
-                          <strong>{t.id}</strong>
-                          <span>·</span>
-                          <span className="kp-admin-ticket-subject">{t.subject}</span>
-                        </div>
-                        <span className="kp-admin-meta">
-                          {new Date(t.created_at || t.createdAt).toLocaleString("en-PH", {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })}
-                        </span>
-                      </div>
-
-                      <div className="kp-admin-meta">
-                        Category: <strong>{t.category}</strong> · From: <strong>{t.name || "Driver"}</strong>
-                        {t.email ? ` (${t.email})` : ""} {t.area ? `· Area: ${t.area}` : ""}
-                      </div>
-
-                      <p className="kp-admin-ticket-msg">{t.message}</p>
-
-                      <div className="kp-admin-ticket-actions">
-                        <button
-                          type="button"
-                          className="kp-admin-btn-secondary"
-                          onClick={() => handleToggleTicketStatus(t)}
-                        >
-                          <IconCheck size={14} />
-                          <span>{isResolved ? "Reopen" : "Mark Resolved"}</span>
-                        </button>
-                        {t.email && (
-                          <button
-                            type="button"
-                            className="kp-admin-btn-secondary"
-                            onClick={() => {
-                              setReplyTicketId(replyTicketId === t.id ? null : t.id);
-                              setReplyMessage("");
-                            }}
-                          >
-                            {replyTicketId === t.id ? "Close Reply" : "Send Email Reply"}
-                          </button>
-                        )}
                         <button
                           type="button"
                           className="kp-fuel-log-del"
-                          onClick={() => handleDeleteTicket(t.id)}
-                          title="Delete ticket"
+                          onClick={() => handleDeleteStation(st.id)}
+                          title={`Delete ${st.name}`}
                         >
                           <IconTrash size={15} />
                         </button>
                       </div>
-
-                      {replyTicketId === t.id && (
-                        <div className="kp-admin-reply-box">
-                          <textarea
-                            className="kp-profile-textarea"
-                            rows={2}
-                            placeholder={`Write a direct email reply to ${t.email}...`}
-                            value={replyMessage}
-                            onChange={(e) => setReplyMessage(e.target.value)}
-                          />
-                          <div className="kp-admin-reply-actions">
-                            <button
-                              type="button"
-                              className="kp-profile-btn-save"
-                              disabled={sendingReply || !replyMessage.trim()}
-                              onClick={() => handleSendTicketReply(t)}
-                            >
-                              {sendingReply ? "Sending..." : "Send Reply & Resolve"}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* TAB 2: REGISTERED DRIVERS */}
-        {activeTab === "users" && (
-          <section className="kp-admin-panel">
-            <div className="kp-admin-panel-head">
-              <h2 className="kp-admin-panel-title">Registered Accounts</h2>
-              <div className="kp-admin-filter-group">
-                <div className="kp-input-field kp-admin-search">
-                  <IconSearch size={15} className="kp-field-icon" />
-                  <input
-                    type="text"
-                    placeholder="Search driver name or email..."
-                    value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
-                  />
-                </div>
-                <button type="button" className="kp-admin-btn-secondary" onClick={() => exportCsv("users")}>
-                  Export CSV
-                </button>
-              </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
+          )}
 
-            {filteredUsers.length === 0 ? (
-              <div className="kp-fuel-log-empty">No matching accounts found.</div>
-            ) : (
-              <div className="kp-admin-list">
-                {filteredUsers.map((u) => {
-                  const isSelf = u.id === user.id;
-                  return (
-                    <div key={u.id} className="kp-admin-user-row">
-                      <div className="kp-admin-user-info">
-                        <div className="kp-admin-user-name-row">
-                          <strong>{u.name}</strong>
-                          <span className={`kp-security-badge ${u.role === "admin" ? "warn" : "ok"}`}>
-                            {(u.role || "user").toUpperCase()}
-                          </span>
-                          <span className="kp-amenity-badge">{(u.provider || "local").toUpperCase()}</span>
-                        </div>
-                        <div className="kp-admin-meta">
-                          {u.email || "No email"}
-                          {typeof u.active_sessions === "number" ? ` · ${u.active_sessions} active session(s)` : ""}
-                          {typeof u.favorites_count === "number" ? ` · ${u.favorites_count} saved station(s)` : ""}
-                          {u.created_at ? ` · Joined ${new Date(u.created_at).toLocaleDateString("en-PH")}` : ""}
-                        </div>
-                      </div>
-                      <div className="kp-admin-user-actions">
-                        {!isSelf && (
-                          <>
-                            <button
-                              type="button"
-                              className="kp-admin-btn-secondary"
-                              onClick={() => handleToggleUserRole(u)}
-                            >
-                              {u.role === "admin" ? "Set User" : "Make Admin"}
-                            </button>
-                            <button
-                              type="button"
-                              className="kp-admin-btn-secondary"
-                              onClick={() => handleForceLogoutUser(u)}
-                              title="Revoke all active login sessions for this user"
-                            >
-                              Force Logout
-                            </button>
-                            <button
-                              type="button"
-                              className="kp-fuel-log-del"
-                              onClick={() => handleDeleteUser(u)}
-                              title={`Delete ${u.name}`}
-                            >
-                              <IconTrash size={15} />
-                            </button>
-                          </>
-                        )}
-                        {isSelf && <span className="kp-admin-meta">Current Admin</span>}
-                      </div>
+          {/* TAB: ADVISORY & BROADCASTS */}
+          {activeTab === "advisory" && (
+            <div className="kp-admin-list" style={{ gap: 18 }}>
+              <section className="kp-ad-card">
+                <h2 className="kp-ad-card-title">Live PH Tuesday Fuel Advisory</h2>
+                <p className="kp-ad-card-sub" style={{ marginBottom: 14 }}>
+                  Updates the weekly price hike / rollback banner shown to all drivers on the homepage.
+                </p>
+
+                <div className="kp-fuel-advisory-bar" style={{ marginBottom: 16 }}>
+                  <div className="kp-advisory-content">
+                    <span className="kp-advisory-badge">PH Tuesday Fuel Advisory</span>
+                    <span className={`kp-advisory-pill ${gasDelta.startsWith("-") ? "down" : "up"}`}>
+                      Gasoline {gasDelta}
+                    </span>
+                    <span className={`kp-advisory-pill ${dieselDelta.startsWith("-") ? "down" : "up"}`}>
+                      Diesel {dieselDelta}
+                    </span>
+                    <span className={`kp-advisory-pill ${keroseneDelta.startsWith("-") ? "down" : "up"}`}>
+                      Kerosene {keroseneDelta}
+                    </span>
+                    <span className="kp-advisory-note">{advisoryNote}</span>
+                  </div>
+                </div>
+
+                <form className="kp-profile-form" onSubmit={handlePublishAdvisory}>
+                  <div className="kp-tool-price-grid">
+                    <div className="kp-profile-field">
+                      <label htmlFor="adv-gas" className="kp-profile-label">Gasoline Adjustment</label>
+                      <input id="adv-gas" type="text" className="kp-profile-input" value={gasDelta} onChange={(e) => setGasDelta(e.target.value)} />
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* TAB: VERIFIED GAS STATIONS MANAGER */}
-        {activeTab === "stations" && (
-          <div className="kp-admin-list" style={{ gap: 18 }}>
-            <section className="kp-admin-panel">
-              <div className="kp-admin-panel-head">
-                <div>
-                  <h2 className="kp-admin-panel-title">Add Verified Gas Station</h2>
-                  <p className="kp-profile-subtitle">
-                    Admin-verified stations appear live on the driver map with a Verified badge and official prices.
-                  </p>
-                </div>
-                <button type="button" className="kp-admin-btn-secondary" onClick={handleUseMyCoords}>
-                  Use My Current GPS
-                </button>
-              </div>
-
-              <form className="kp-profile-form" onSubmit={handleCreateStation}>
-                <div className="kp-profile-fields-grid">
-                  <div className="kp-profile-field">
-                    <label htmlFor="st-name" className="kp-profile-label">Station Name</label>
-                    <input
-                      id="st-name"
-                      type="text"
-                      className="kp-profile-input"
-                      placeholder="e.g. Petron Sumulong Highway"
-                      value={stName}
-                      onChange={(e) => setStName(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="kp-profile-field">
-                    <label htmlFor="st-brand" className="kp-profile-label">Brand</label>
-                    <select id="st-brand" className="kp-profile-input" value={stBrand} onChange={(e) => setStBrand(e.target.value)}>
-                      {["Petron", "Shell", "Caltex", "Cleanfuel", "Phoenix", "Seaoil", "Unioil", "Total", "ACMobility EV", "Shell Recharge EV", "SM EV Charging", "Other"].map((b) => (
-                        <option key={b} value={b}>{b}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="kp-profile-field">
-                    <label htmlFor="st-addr" className="kp-profile-label">Address / Highway</label>
-                    <input
-                      id="st-addr"
-                      type="text"
-                      className="kp-profile-input"
-                      placeholder="e.g. Sumulong Hwy, Antipolo, Rizal"
-                      value={stAddr}
-                      onChange={(e) => setStAddr(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="kp-profile-field">
-                    <label htmlFor="st-hours" className="kp-profile-label">Operating Hours</label>
-                    <input
-                      id="st-hours"
-                      type="text"
-                      className="kp-profile-input"
-                      placeholder="24/7"
-                      value={stHours}
-                      onChange={(e) => setStHours(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="kp-profile-fields-grid">
-                  <div className="kp-profile-field">
-                    <label htmlFor="st-lat" className="kp-profile-label">Latitude</label>
-                    <input id="st-lat" type="number" step="0.000001" className="kp-profile-input" value={stLat} onChange={(e) => setStLat(e.target.value)} required />
-                  </div>
-                  <div className="kp-profile-field">
-                    <label htmlFor="st-lon" className="kp-profile-label">Longitude</label>
-                    <input id="st-lon" type="number" step="0.000001" className="kp-profile-input" value={stLon} onChange={(e) => setStLon(e.target.value)} required />
-                  </div>
-                  <div className="kp-profile-field">
-                    <label htmlFor="st-unleaded" className="kp-profile-label">Official Unleaded 91 (₱/L)</label>
-                    <input id="st-unleaded" type="number" step="0.05" className="kp-profile-input" placeholder="Optional, e.g. 58.90" value={stUnleaded} onChange={(e) => setStUnleaded(e.target.value)} />
-                  </div>
-                  <div className="kp-profile-field">
-                    <label htmlFor="st-diesel" className="kp-profile-label">Official Diesel (₱/L)</label>
-                    <input id="st-diesel" type="number" step="0.05" className="kp-profile-input" placeholder="Optional, e.g. 55.20" value={stDiesel} onChange={(e) => setStDiesel(e.target.value)} />
-                  </div>
-                </div>
-
-                <div className="kp-profile-actions">
-                  <span className="kp-profile-hint">Immediately synced to all drivers on the map.</span>
-                  <button type="submit" className="kp-profile-btn-save" disabled={savingStation}>
-                    {savingStation ? "Adding..." : "+ Add Verified Station"}
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            <section className="kp-admin-panel">
-              <h2 className="kp-admin-panel-title" style={{ marginBottom: 12 }}>
-                Published Verified Stations ({customStations.length})
-              </h2>
-              {customStations.length === 0 ? (
-                <div className="kp-fuel-log-empty">No custom verified stations added yet.</div>
-              ) : (
-                <div className="kp-admin-list">
-                  {customStations.map((st) => (
-                    <div key={st.id} className="kp-admin-user-row">
-                      <div className="kp-admin-user-info">
-                        <div className="kp-admin-user-name-row">
-                          <strong>{st.name}</strong>
-                          <span className="kp-verified-badge">✓ Verified</span>
-                          <span className="kp-amenity-badge">{st.brand}</span>
-                          {st.unleaded_price && <span className="kp-price-tag">91: ₱{Number(st.unleaded_price).toFixed(2)}</span>}
-                          {st.diesel_price && <span className="kp-price-tag">Diesel: ₱{Number(st.diesel_price).toFixed(2)}</span>}
-                        </div>
-                        <div className="kp-admin-meta">
-                          {st.addr} · {st.hours} · ({Number(st.lat).toFixed(4)}, {Number(st.lon).toFixed(4)})
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="kp-fuel-log-del"
-                        onClick={() => handleDeleteStation(st.id)}
-                        title={`Delete ${st.name}`}
-                      >
-                        <IconTrash size={15} />
-                      </button>
+                    <div className="kp-profile-field">
+                      <label htmlFor="adv-diesel" className="kp-profile-label">Diesel Adjustment</label>
+                      <input id="adv-diesel" type="text" className="kp-profile-input" value={dieselDelta} onChange={(e) => setDieselDelta(e.target.value)} />
                     </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-        )}
-
-        {/* TAB 3: FUEL ADVISORY & SITE-WIDE BROADCAST */}
-        {activeTab === "advisory" && (
-          <div className="kp-admin-list" style={{ gap: 18 }}>
-            <section className="kp-admin-panel">
-              <h2 className="kp-admin-panel-title">Live PH Tuesday Fuel Advisory</h2>
-              <p className="kp-profile-subtitle" style={{ marginBottom: 14 }}>
-                Updates the weekly price hike / rollback banner shown to all drivers on the homepage.
-              </p>
-
-              <div className="kp-fuel-advisory-bar" style={{ marginBottom: 16 }}>
-                <div className="kp-advisory-content">
-                  <span className="kp-advisory-badge">PH Tuesday Fuel Advisory</span>
-                  <span className={`kp-advisory-pill ${gasDelta.startsWith("-") ? "down" : "up"}`}>
-                    Gasoline {gasDelta}
-                  </span>
-                  <span className={`kp-advisory-pill ${dieselDelta.startsWith("-") ? "down" : "up"}`}>
-                    Diesel {dieselDelta}
-                  </span>
-                  <span className={`kp-advisory-pill ${keroseneDelta.startsWith("-") ? "down" : "up"}`}>
-                    Kerosene {keroseneDelta}
-                  </span>
-                  <span className="kp-advisory-note">{advisoryNote}</span>
-                </div>
-              </div>
-
-              <form className="kp-profile-form" onSubmit={handlePublishAdvisory}>
-                <div className="kp-tool-price-grid">
-                  <div className="kp-profile-field">
-                    <label htmlFor="adv-gas" className="kp-profile-label">Gasoline Adjustment</label>
-                    <input id="adv-gas" type="text" className="kp-profile-input" value={gasDelta} onChange={(e) => setGasDelta(e.target.value)} />
+                    <div className="kp-profile-field">
+                      <label htmlFor="adv-kero" className="kp-profile-label">Kerosene Adjustment</label>
+                      <input id="adv-kero" type="text" className="kp-profile-input" value={keroseneDelta} onChange={(e) => setKeroseneDelta(e.target.value)} />
+                    </div>
                   </div>
                   <div className="kp-profile-field">
-                    <label htmlFor="adv-diesel" className="kp-profile-label">Diesel Adjustment</label>
-                    <input id="adv-diesel" type="text" className="kp-profile-input" value={dieselDelta} onChange={(e) => setDieselDelta(e.target.value)} />
+                    <label htmlFor="adv-note" className="kp-profile-label">Driver Advisory Tip</label>
+                    <input id="adv-note" type="text" className="kp-profile-input" value={advisoryNote} onChange={(e) => setAdvisoryNote(e.target.value)} />
                   </div>
+                  <div className="kp-profile-actions">
+                    <span className="kp-profile-hint">Changes take effect immediately on the driver homepage.</span>
+                    <button type="submit" className="kp-profile-btn-save" disabled={savingAdvisory}>
+                      {savingAdvisory ? "Publishing..." : "Publish Fuel Advisory"}
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <section className="kp-ad-card">
+                <h2 className="kp-ad-card-title">Site-Wide Broadcast Announcement</h2>
+                <p className="kp-ad-card-sub" style={{ marginBottom: 14 }}>
+                  Display an important notice (e.g., road advisory, maintenance alert, or app update) to all drivers.
+                </p>
+
+                <form className="kp-profile-form" onSubmit={handlePublishAnnouncement}>
+                  <label className="kp-toggle-row">
+                    <div>
+                      <div className="kp-toggle-title">Enable Homepage Broadcast Banner</div>
+                      <div className="kp-toggle-desc">When active, all drivers will see this announcement at the top of KargaPH.</div>
+                    </div>
+                    <input type="checkbox" checked={annEnabled} onChange={(e) => setAnnEnabled(e.target.checked)} />
+                  </label>
+
+                  <div className="kp-profile-fields-grid">
+                    <div className="kp-profile-field">
+                      <label htmlFor="ann-title" className="kp-profile-label">Announcement Title</label>
+                      <input
+                        id="ann-title"
+                        type="text"
+                        className="kp-profile-input"
+                        placeholder="e.g. NLEX Road Advisory"
+                        value={annTitle}
+                        onChange={(e) => setAnnTitle(e.target.value)}
+                        maxLength={80}
+                      />
+                    </div>
+                    <div className="kp-profile-field">
+                      <label htmlFor="ann-level" className="kp-profile-label">Banner Style</label>
+                      <select id="ann-level" className="kp-profile-input" value={annLevel} onChange={(e) => setAnnLevel(e.target.value)}>
+                        <option value="info">Info (Amber)</option>
+                        <option value="warning">Warning / Alert (Red)</option>
+                        <option value="success">Good News / Update (Green)</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div className="kp-profile-field">
-                    <label htmlFor="adv-kero" className="kp-profile-label">Kerosene Adjustment</label>
-                    <input id="adv-kero" type="text" className="kp-profile-input" value={keroseneDelta} onChange={(e) => setKeroseneDelta(e.target.value)} />
-                  </div>
-                </div>
-                <div className="kp-profile-field">
-                  <label htmlFor="adv-note" className="kp-profile-label">Driver Advisory Tip</label>
-                  <input id="adv-note" type="text" className="kp-profile-input" value={advisoryNote} onChange={(e) => setAdvisoryNote(e.target.value)} />
-                </div>
-                <div className="kp-profile-actions">
-                  <span className="kp-profile-hint">Changes take effect immediately on the driver homepage.</span>
-                  <button type="submit" className="kp-profile-btn-save" disabled={savingAdvisory}>
-                    {savingAdvisory ? "Publishing..." : "Publish Fuel Advisory"}
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            {/* Site-Wide Broadcast Announcement */}
-            <section className="kp-admin-panel">
-              <h2 className="kp-admin-panel-title">Site-Wide Broadcast Announcement</h2>
-              <p className="kp-profile-subtitle" style={{ marginBottom: 14 }}>
-                Display an important notice (e.g., road advisory, maintenance alert, or app update) to all drivers.
-              </p>
-
-              <form className="kp-profile-form" onSubmit={handlePublishAnnouncement}>
-                <label className="kp-toggle-row">
-                  <div>
-                    <div className="kp-toggle-title">Enable Homepage Broadcast Banner</div>
-                    <div className="kp-toggle-desc">When active, all drivers will see this announcement at the top of KargaPH.</div>
-                  </div>
-                  <input type="checkbox" checked={annEnabled} onChange={(e) => setAnnEnabled(e.target.checked)} />
-                </label>
-
-                <div className="kp-profile-fields-grid">
-                  <div className="kp-profile-field">
-                    <label htmlFor="ann-title" className="kp-profile-label">Announcement Title</label>
+                    <label htmlFor="ann-msg" className="kp-profile-label">Message</label>
                     <input
-                      id="ann-title"
+                      id="ann-msg"
                       type="text"
                       className="kp-profile-input"
-                      placeholder="e.g. NLEX Road Advisory"
-                      value={annTitle}
-                      onChange={(e) => setAnnTitle(e.target.value)}
-                      maxLength={80}
+                      placeholder="Write the message drivers should see..."
+                      value={annMessage}
+                      onChange={(e) => setAnnMessage(e.target.value)}
+                      maxLength={300}
                     />
                   </div>
-                  <div className="kp-profile-field">
-                    <label htmlFor="ann-level" className="kp-profile-label">Banner Style</label>
-                    <select id="ann-level" className="kp-profile-input" value={annLevel} onChange={(e) => setAnnLevel(e.target.value)}>
-                      <option value="info">Info (Amber)</option>
-                      <option value="warning">Warning / Alert (Red)</option>
-                      <option value="success">Good News / Update (Green)</option>
-                    </select>
+
+                  <div className="kp-profile-actions">
+                    <span className="kp-profile-hint">Saved to SQLite and broadcast live to all users.</span>
+                    <button type="submit" className="kp-profile-btn-save" disabled={savingAnnouncement}>
+                      {savingAnnouncement ? "Saving..." : "Save Broadcast"}
+                    </button>
                   </div>
-                </div>
+                </form>
+              </section>
+            </div>
+          )}
 
-                <div className="kp-profile-field">
-                  <label htmlFor="ann-msg" className="kp-profile-label">Message</label>
-                  <input
-                    id="ann-msg"
-                    type="text"
-                    className="kp-profile-input"
-                    placeholder="Write the message drivers should see..."
-                    value={annMessage}
-                    onChange={(e) => setAnnMessage(e.target.value)}
-                    maxLength={300}
-                  />
-                </div>
-
-                <div className="kp-profile-actions">
-                  <span className="kp-profile-hint">Saved to SQLite and broadcast live to all users.</span>
-                  <button type="submit" className="kp-profile-btn-save" disabled={savingAnnouncement}>
-                    {savingAnnouncement ? "Saving..." : "Save Broadcast"}
-                  </button>
-                </div>
-              </form>
-            </section>
-          </div>
-        )}
-
-        {/* TAB 4: COMMUNITY DATA MODERATION */}
-        {activeTab === "community" && (
-          <div className="kp-admin-list" style={{ gap: 18 }}>
-            <section className="kp-admin-panel">
-              <h2 className="kp-admin-panel-title" style={{ marginBottom: 12 }}>
-                <IconTag size={16} /> Community Fuel Price Reports ({priceEntries.length})
-              </h2>
-              {priceEntries.length === 0 ? (
-                <div className="kp-fuel-log-empty">No driver fuel price reports submitted yet.</div>
-              ) : (
-                <div className="kp-admin-list">
-                  {priceEntries.map(([stationId, rep]) => (
-                    <div key={stationId} className="kp-admin-user-row">
-                      <div className="kp-admin-user-info">
-                        <div className="kp-admin-user-name-row">
-                          <strong>Station #{stationId}</strong>
-                          {rep.unleaded && <span className="kp-price-tag">91: ₱{rep.unleaded.toFixed(2)}</span>}
-                          {rep.premium && <span className="kp-price-tag">95: ₱{rep.premium.toFixed(2)}</span>}
-                          {rep.diesel && <span className="kp-price-tag">Diesel: ₱{rep.diesel.toFixed(2)}</span>}
-                        </div>
-                        <div className="kp-admin-meta">
-                          Reported by {rep.updatedBy || "Driver"} ·{" "}
-                          {rep.updatedAt ? new Date(rep.updatedAt).toLocaleString("en-PH") : ""}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="kp-fuel-log-del"
-                        onClick={() => handleDeletePriceReport(stationId)}
-                        title="Remove price report"
-                      >
-                        <IconTrash size={15} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section className="kp-admin-panel">
-              <h2 className="kp-admin-panel-title" style={{ marginBottom: 12 }}>
-                <IconStar size={16} filled /> Station Ratings & Amenity Tags ({ratedStationIds.length})
-              </h2>
-              {ratedStationIds.length === 0 ? (
-                <div className="kp-fuel-log-empty">No station ratings or amenities tagged yet.</div>
-              ) : (
-                <div className="kp-admin-list">
-                  {ratedStationIds.map((stationId) => {
-                    const rating = communityRatings[stationId];
-                    const ams = communityAmenities[stationId] || [];
-                    return (
+          {/* TAB: COMMUNITY DATA */}
+          {activeTab === "community" && (
+            <div className="kp-admin-list" style={{ gap: 18 }}>
+              <section className="kp-ad-card">
+                <h2 className="kp-ad-card-title" style={{ marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                  <IconTag size={16} /> Community Fuel Price Reports ({priceEntries.length})
+                </h2>
+                {priceEntries.length === 0 ? (
+                  <div className="kp-ad-empty-table">No driver fuel price reports submitted yet.</div>
+                ) : (
+                  <div className="kp-admin-list">
+                    {priceEntries.map(([stationId, rep]) => (
                       <div key={stationId} className="kp-admin-user-row">
                         <div className="kp-admin-user-info">
                           <div className="kp-admin-user-name-row">
                             <strong>Station #{stationId}</strong>
-                            {rating && <span className="kp-card-rating-pill">★ {rating.avg.toFixed(1)} ({rating.count})</span>}
+                            {rep.unleaded && <span className="kp-price-tag">91: ₱{rep.unleaded.toFixed(2)}</span>}
+                            {rep.premium && <span className="kp-price-tag">95: ₱{rep.premium.toFixed(2)}</span>}
+                            {rep.diesel && <span className="kp-price-tag">Diesel: ₱{rep.diesel.toFixed(2)}</span>}
                           </div>
-                          <div className="kp-card-amenities-row">
-                            {ams.map((aid) => {
-                              const meta = STATION_AMENITIES.find((a) => a.id === aid);
-                              return meta ? <span key={aid} className="kp-amenity-badge">{meta.short}</span> : null;
-                            })}
+                          <div className="kp-admin-meta">
+                            Reported by {rep.updatedBy || "Driver"} ·{" "}
+                            {rep.updatedAt ? new Date(rep.updatedAt).toLocaleString("en-PH") : ""}
                           </div>
                         </div>
                         <button
                           type="button"
                           className="kp-fuel-log-del"
-                          onClick={() => handleClearStationCommunity(stationId)}
-                          title="Clear station tags and rating"
+                          onClick={() => handleDeletePriceReport(stationId)}
+                          title="Remove price report"
                         >
                           <IconTrash size={15} />
                         </button>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          </div>
-        )}
-      </main>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="kp-ad-card">
+                <h2 className="kp-ad-card-title" style={{ marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                  <IconStar size={16} filled /> Station Ratings &amp; Amenity Tags ({ratedStationIds.length})
+                </h2>
+                {ratedStationIds.length === 0 ? (
+                  <div className="kp-ad-empty-table">No station ratings or amenities tagged yet.</div>
+                ) : (
+                  <div className="kp-admin-list">
+                    {ratedStationIds.map((stationId) => {
+                      const rating = communityRatings[stationId];
+                      const ams = communityAmenities[stationId] || [];
+                      return (
+                        <div key={stationId} className="kp-admin-user-row">
+                          <div className="kp-admin-user-info">
+                            <div className="kp-admin-user-name-row">
+                              <strong>Station #{stationId}</strong>
+                              {rating && <span className="kp-card-rating-pill">★ {rating.avg.toFixed(1)} ({rating.count})</span>}
+                            </div>
+                            <div className="kp-card-amenities-row">
+                              {ams.map((aid) => {
+                                const meta = STATION_AMENITIES.find((a) => a.id === aid);
+                                return meta ? <span key={aid} className="kp-ad-tag-dark">{meta.short}</span> : null;
+                              })}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="kp-fuel-log-del"
+                            onClick={() => handleClearStationCommunity(stationId)}
+                            title="Clear station tags and rating"
+                          >
+                            <IconTrash size={15} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
