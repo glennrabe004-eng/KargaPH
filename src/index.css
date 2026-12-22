@@ -7755,3 +7755,86 @@ button:active:not(:disabled),
         grid-template-columns: 1fr;
     }
 }
+
+/* Guest Mode "Sign in required" Prompt Modal */
+.kp-guest-lock-modal {
+    width: min(400px, 92vw);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 26px 24px 22px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.kp-guest-lock-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: rgba(253, 153, 17, 0.14);
+    border: 1px solid rgba(253, 153, 17, 0.35);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    margin-bottom: 4px;
+}
+
+.kp-guest-lock-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.kp-guest-lock-msg {
+    margin: 0 0 8px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+.kp-guest-lock-msg strong {
+    color: var(--text);
+}
+
+.kp-guest-lock-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.kp-guest-lock-primary {
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #FD9911, #F97316);
+    color: #0B1220;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.kp-guest-lock-secondary {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.04);
+    color: #CBD5E1;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.kp-guest-lock-secondary:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+}

@@ -302,12 +302,10 @@ export const VEHICLES = [
 
 export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
   const isGuest = Boolean(user?.isGuest || user?.role === "guest");
+  const [guestPromptAction, setGuestPromptAction] = useState(null);
   const requireSignedIn = (actionLabel = "use this feature") => {
     if (!isGuest) return false;
-    setMsg(`Sign in to ${actionLabel}. Opening sign-in...`);
-    setTimeout(() => {
-      onRequireAuth?.();
-    }, 350);
+    setGuestPromptAction(actionLabel);
     return true;
   };
   const [hasEntered, setHasEntered] = useState(false);
@@ -2815,6 +2813,45 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
           onClose={() => setLegalTab(null)}
           onSwitchTab={(t) => setLegalTab(t)}
         />
+      )}
+
+      {guestPromptAction && (
+        <div
+          className="kp-modal-backdrop"
+          onClick={() => setGuestPromptAction(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sign in required"
+        >
+          <div className="kp-guest-lock-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="kp-guest-lock-icon">
+              <IconShieldCheck size={28} />
+            </div>
+            <h3 className="kp-guest-lock-title">Sign in required</h3>
+            <p className="kp-guest-lock-msg">
+              You need to sign in first to <strong>{guestPromptAction}</strong>. Create a free KargaPH account or continue with Google to unlock all driver features.
+            </p>
+            <div className="kp-guest-lock-actions">
+              <button
+                type="button"
+                className="kp-guest-lock-primary"
+                onClick={() => {
+                  setGuestPromptAction(null);
+                  onRequireAuth?.();
+                }}
+              >
+                Sign In / Create Account
+              </button>
+              <button
+                type="button"
+                className="kp-guest-lock-secondary"
+                onClick={() => setGuestPromptAction(null)}
+              >
+                Keep Browsing Map
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
