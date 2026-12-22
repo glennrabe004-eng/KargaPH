@@ -1639,6 +1639,7 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
           <button
             className={`kp-nav-link ${navTab === "favs" || onlyFav ? "active" : ""}`}
             onClick={() => {
+              if (requireSignedIn("view your favorite stations")) return;
               setNavTab("favs");
               setOnlyFav(true);
             }}
@@ -1665,6 +1666,7 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
           <button
             className={`kp-nav-link ${hubTab === "settings" ? "active" : ""}`}
             onClick={() => {
+              if (requireSignedIn("manage Settings & Security")) return;
               setAccountMenuOpen(false);
               setHubTab("settings");
             }}
@@ -1677,6 +1679,7 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
           <button
             className={`kp-nav-link ${hubTab === "support" ? "active" : ""}`}
             onClick={() => {
+              if (requireSignedIn("submit a Help & Support report")) return;
               setAccountMenuOpen(false);
               setHubTab("support");
             }}
@@ -2025,6 +2028,7 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
               type="button"
               className={`kp-btn-filter-favs ${onlyFav ? "active" : ""}`}
               onClick={() => {
+                if (requireSignedIn("view your favorite stations")) return;
                 setOnlyFav(!onlyFav);
                 if (!onlyFav) setNavTab("favs");
                 else setNavTab("find");
@@ -2152,6 +2156,7 @@ export default function Home({ user, onLogout, onUpdateUser, onRequireAuth }) {
                       className="kp-tools-item"
                       onClick={() => {
                         setToolsMenuOpen(false);
+                        if (requireSignedIn("use the Fuel Expense Log")) return;
                         setFuelLogOpen(true);
                       }}
                     >
