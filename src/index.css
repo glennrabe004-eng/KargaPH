@@ -7550,6 +7550,10 @@ button:active:not(:disabled),
     z-index: 1;
 }
 
+.kp-ad-minimap-leaflet .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(190deg) brightness(84%) contrast(96%) saturate(55%);
+}
+
 .kp-ad-minimap-label {
     position: absolute;
     bottom: 12px;

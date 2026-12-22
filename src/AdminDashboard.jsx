@@ -1028,7 +1028,7 @@ export default function AdminDashboard({
                       scrollWheelZoom={false}
                       className="kp-ad-minimap-leaflet"
                     >
-                      <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" />
+                      <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
                       <MiniMapRecenter coords={resolvedMapPoint.coords} />
                       <Marker position={resolvedMapPoint.coords} icon={adminPinIcon} />
                     </MapContainer>
