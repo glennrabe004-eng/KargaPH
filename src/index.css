@@ -65,36 +65,40 @@ body {
     justify-content: center;
 }
 
-/* 1. Brand-Neutral Dark-Mode Map Backdrop (matches KargaPH promo palette, zero third-party branding) */
+/* 1. Stationary Philippine Road Scenic Background with Darker Readable Overlay */
 .karga-bg-wrap {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    background: #080E1A;
 }
 
 .karga-bg-image {
     position: absolute;
     inset: 0;
+    background-image: url('/images/kargaph-philippine-road.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
     pointer-events: none;
-    background:
-        radial-gradient(circle at 18% 72%, rgba(253, 153, 17, 0.22) 0%, rgba(253, 153, 17, 0.05) 34%, transparent 62%),
-        radial-gradient(circle at 84% 26%, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.04) 32%, transparent 60%),
-        linear-gradient(135deg, #070C17 0%, #0D1729 52%, #091322 100%);
+    filter: none;
 }
 
-/* Subtle dark road-grid overlay for depth & crisp hero text contrast */
+/* Darker navy gradient overlay: keeps the scenic road clearly visible while making hero text & subtext crisp and readable */
 .karga-navy-overlay {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background-image:
-        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(7, 12, 23, 0.72) 0%, rgba(7, 12, 23, 0.35) 55%, rgba(7, 12, 23, 0.6) 100%);
-    background-size: 48px 48px, 48px 48px, 100% 100%;
+    background:
+        linear-gradient(180deg, rgba(11, 18, 32, 0.72) 0%, rgba(11, 18, 32, 0.28) 18%, rgba(11, 18, 32, 0.18) 38%),
+        linear-gradient(0deg, rgba(11, 18, 32, 0.82) 0%, rgba(11, 18, 32, 0.35) 18%, transparent 36%),
+        linear-gradient(90deg,
+            rgba(11, 18, 32, 0.84) 0%,
+            rgba(11, 18, 32, 0.72) 32%,
+            rgba(11, 18, 32, 0.38) 54%,
+            rgba(11, 18, 32, 0.45) 72%,
+            rgba(11, 18, 32, 0.72) 100%);
 }
 
 /* 450ms Amber Road-Sweep Transition */
